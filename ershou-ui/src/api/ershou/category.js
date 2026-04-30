@@ -8,6 +8,10 @@ export function listCategory(query) {
   return request({ url: '/ershou/category/list', method: 'get', params: query })
 }
 
+export function listCategoryExcludeChild(id) {
+  return request({ url: '/ershou/category/list/exclude/' + id, method: 'get' })
+}
+
 export function getCategory(id) {
   return request({ url: '/ershou/category/get/' + id, method: 'get' })
 }

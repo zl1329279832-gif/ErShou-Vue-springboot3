@@ -1,31 +1,39 @@
 <template>
-  <div v-loading="loading">
-    <el-page-header @back="$router.push('/front/home')" content="我的订单" />
-    <el-tabs v-model="tab" @tab-click="onTab" class="mt16">
-      <el-tab-pane label="我买到的" name="buy" />
-      <el-tab-pane label="我卖出的" name="sell" />
-    </el-tabs>
-    <el-table :data="rows" empty-text="暂无订单">
-      <el-table-column label="订单号" prop="orderNo" width="200" />
-      <el-table-column label="商品" prop="goods.title" />
-      <el-table-column label="金额" width="100">
-        <template slot-scope="s">￥{{ s.row.totalAmount }}</template>
-      </el-table-column>
-      <el-table-column label="订单状态" width="120">
-        <template slot-scope="s">{{ orderStatus(s.row.orderStatus) }}</template>
-      </el-table-column>
-      <el-table-column label="支付" width="100">
-        <template slot-scope="s">{{ s.row.payStatus === '1' ? '已支付' : '未支付' }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="260">
-        <template slot-scope="s">
-          <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" :loading="payId === s.row.orderId" @click="pay(s.row)">支付宝支付</el-button>
-          <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" @click="cancel(s.row)">取消订单</el-button>
-          <el-button v-if="tab === 'buy' && s.row.orderStatus === '1'" type="text" @click="complete(s.row)">确认收货</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="load" />
+  <div class="front-page orders-page" v-loading="loading">
+    <section class="front-hero">
+      <el-button class="ghost-btn" icon="el-icon-arrow-left" @click="$router.push('/front/home')">返回首页</el-button>
+      <div class="hero-badge">我的订单</div>
+      <h1>查看买到与卖出的每一笔交易</h1>
+      <p>订单状态、支付状态和操作入口集中管理，交易进度更清晰。</p>
+    </section>
+
+    <section class="front-card orders-card">
+      <el-tabs v-model="tab" @tab-click="onTab" class="order-tabs">
+        <el-tab-pane label="我买到的" name="buy" />
+        <el-tab-pane label="我卖出的" name="sell" />
+      </el-tabs>
+      <el-table :data="rows" empty-text="暂无订单">
+        <el-table-column label="订单号" prop="orderNo" min-width="190" show-overflow-tooltip />
+        <el-table-column label="商品" prop="goods.title" min-width="180" show-overflow-tooltip />
+        <el-table-column label="金额" width="110">
+          <template slot-scope="s"><span class="price">￥{{ s.row.totalAmount }}</span></template>
+        </el-table-column>
+        <el-table-column label="订单状态" width="120">
+          <template slot-scope="s"><el-tag size="mini" :type="orderTagType(s.row.orderStatus)">{{ orderStatus(s.row.orderStatus) }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="支付" width="100">
+          <template slot-scope="s"><el-tag size="mini" :type="s.row.payStatus === '1' ? 'success' : 'info'">{{ s.row.payStatus === '1' ? '已支付' : '未支付' }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="操作" width="270">
+          <template slot-scope="s">
+            <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" :loading="payId === s.row.orderId" @click="pay(s.row)">支付宝支付</el-button>
+            <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" @click="cancel(s.row)">取消订单</el-button>
+            <el-button v-if="tab === 'buy' && s.row.orderStatus === '1'" type="text" @click="complete(s.row)">确认收货</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="load" />
+    </section>
   </div>
 </template>
 
@@ -59,6 +67,10 @@ export default {
     orderStatus(s) {
       const m = { '0': '待支付', '1': '交易中', '2': '已完成', '3': '已取消', '4': '已关闭' }
       return m[s] || s
+    },
+    orderTagType(s) {
+      const m = { '0': 'warning', '1': 'primary', '2': 'success', '3': 'info', '4': 'info' }
+      return m[s] || 'info'
     },
     load() {
       this.loading = true
@@ -108,5 +120,67 @@ export default {
 </script>
 
 <style scoped>
-.mt16 { margin-top: 16px; }
+.front-page {
+  color: #172b4d;
+}
+
+.front-hero {
+  margin-bottom: 22px;
+  padding: 34px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(238, 255, 248, 0.76)),
+    url("../../assets/images/login-background.jpg") center/cover;
+  background-blend-mode: screen;
+  box-shadow: 0 24px 70px rgba(43, 84, 121, 0.14);
+}
+
+.front-hero h1 {
+  margin: 16px 0 10px;
+  font-size: 32px;
+}
+
+.front-hero p {
+  margin: 0;
+  color: #557077;
+}
+
+.front-card {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 16px 38px rgba(43, 84, 121, 0.1);
+}
+
+.orders-card {
+  padding: 22px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  margin-top: 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #119f73;
+  font-size: 13px;
+  font-weight: 800;
+  background: rgba(24, 184, 133, 0.1);
+}
+
+.order-tabs {
+  margin-bottom: 8px;
+}
+
+.price {
+  color: #ff6b3d;
+  font-weight: 800;
+}
+
+.ghost-btn {
+  border-radius: 12px;
+  color: #2f78ff;
+  border-color: rgba(47, 120, 255, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+}
 </style>

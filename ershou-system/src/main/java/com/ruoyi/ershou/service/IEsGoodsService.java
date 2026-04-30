@@ -1,6 +1,7 @@
 package com.ruoyi.ershou.service;
 
 import java.util.List;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.ershou.domain.EsGoods;
 
 public interface IEsGoodsService
@@ -15,6 +16,8 @@ public interface IEsGoodsService
 
     List<EsGoods> selectMyGoods(Long sellerUserId, EsGoods query);
 
+    List<SysUser> selectSellerCandidates(String keyword);
+
     int publish(EsGoods goods);
 
     int updateMyGoods(EsGoods goods, Long sellerUserId);
@@ -27,6 +30,7 @@ public interface IEsGoodsService
 
     int forceOffline(Long goodsId);
 
+    int adminPutOnShelf(Long goodsId);
 
     int adminPublish(EsGoods goods);
 

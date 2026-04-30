@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ershou.mapper.EsChatSessionMapper">
+
+    <resultMap type="com.ruoyi.ershou.domain.EsChatSession" id="EsChatSessionResult">
+        <id property="sessionId" column="session_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="sellerId" column="seller_id"/>
+        <result property="lastMessageId" column="last_message_id"/>
+        <result property="lastMessageContent" column="last_message_content"/>
+        <result property="lastSenderId" column="last_sender_id"/>
+        <result property="buyerUnread" column="buyer_unread"/>
+        <result property="sellerUnread" column="seller_unread"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="buyerNickName" column="buyer_nick_name"/>
+        <result property="sellerNickName" column="seller_nick_name"/>
+        <association property="goods" javaType="com.ruoyi.ershou.domain.EsGoods">
+            <id property="goodsId" column="g_goods_id"/>
+            <result property="title" column="g_title"/>
+            <result property="images" column="g_images"/>
+            <result property="price" column="g_price"/>
+            <result property="saleStatus" column="g_sale_status"/>
+        </association>
+    </resultMap>
+
+    <sql id="sessionCols">
+        s.session_id, s.goods_id, s.buyer_id, s.seller_id, s.last_message_id, s.last_message_content,
+        s.last_sender_id, s.buyer_unread, s.seller_unread, s.create_time, s.update_time,
+        bu.nick_name as buyer_nick_name, su.nick_name as seller_nick_name,
+        g.goods_id as g_goods_id, g.title as g_title, g.images as g_images, g.price as g_price, g.sale_status as g_sale_status
+    </sql>
+
+    <select id="selectSessionById" resultMap="EsChatSessionResult">
+        select <include refid="sessionCols"/>
+        from es_chat_session s
+        left join es_goods g on g.goods_id = s.goods_id
+        left join sys_user bu on bu.user_id = s.buyer_id
+        left join sys_user su on su.user_id = s.seller_id
+        where s.session_id = #{sessionId}
+    </select>
+
+    <select id="selectSessionByGoodsBuyerSeller" resultMap="EsChatSessionResult">
+        select <include refid="sessionCols"/>
+        from es_chat_session s
+        left join es_goods g on g.goods_id = s.goods_id
+        left join sys_user bu on bu.user_id = s.buyer_id
+        left join sys_user su on su.user_id = s.seller_id
+        where s.goods_id = #{goodsId}
+          and s.buyer_id = #{buyerId}
+          and s.seller_id = #{sellerId}
+        limit 1
+    </select>
+
+    <select id="selectSessionListByUserId" resultMap="EsChatSessionResult">
+        select <include refid="sessionCols"/>
+        from es_chat_session s
+        left join es_goods g on g.goods_id = s.goods_id
+        left join sys_user bu on bu.user_id = s.buyer_id
+        left join sys_user su on su.user_id = s.seller_id
+        where s.buyer_id = #{userId} or s.seller_id = #{userId}
+        order by coalesce(s.update_time, s.create_time) desc
+    </select>
+
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="sessionId" keyColumn="session_id">
+        insert into es_chat_session (goods_id, buyer_id, seller_id, buyer_unread, seller_unread, create_time, update_time)
+        values (#{goodsId}, #{buyerId}, #{sellerId}, 0, 0, now(), now())
+    </insert>
+
+    <update id="updateLastMessage">
+        update es_chat_session
+        set last_message_id = #{messageId},
+            last_message_content = #{content},
+            last_sender_id = #{senderId},
+            buyer_unread = case when buyer_id = #{receiverId} then buyer_unread + 1 else buyer_unread end,
+            seller_unread = case when seller_id = #{receiverId} then seller_unread + 1 else seller_unread end,
+            update_time = now()
+        where session_id = #{sessionId}
+    </update>
+
+    <update id="clearUnread">
+        update es_chat_session
+        set buyer_unread = case when buyer_id = #{userId} then 0 else buyer_unread end,
+            seller_unread = case when seller_id = #{userId} then 0 else seller_unread end,
+            update_time = now()
+        where session_id = #{sessionId}
+          and (buyer_id = #{userId} or seller_id = #{userId})
+    </update>
+</mapper>

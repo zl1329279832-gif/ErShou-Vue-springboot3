@@ -42,6 +42,8 @@ public class SysUserServiceImpl implements ISysUserService
 {
     private static final Logger log = LoggerFactory.getLogger(SysUserServiceImpl.class);
 
+    private static final String REGISTER_ROLE_KEY = "user";
+
     @Autowired
     private SysUserMapper userMapper;
 
@@ -277,9 +279,28 @@ public class SysUserServiceImpl implements ISysUserService
      * @return 结果
      */
     @Override
+    @Transactional
     public boolean registerUser(SysUser user)
     {
-        return userMapper.insertUser(user) > 0;
+        boolean inserted = userMapper.insertUser(user) > 0;
+        if (inserted)
+        {
+            SysRole role = roleMapper.checkRoleKeyUnique(REGISTER_ROLE_KEY);
+            if (role != null)
+            {
+                List<SysUserRole> list = new ArrayList<SysUserRole>();
+                SysUserRole userRole = new SysUserRole();
+                userRole.setUserId(user.getUserId());
+                userRole.setRoleId(role.getRoleId());
+                list.add(userRole);
+                userRoleMapper.batchUserRole(list);
+            }
+            else
+            {
+                log.warn("注册用户默认角色未配置，role_key={}", REGISTER_ROLE_KEY);
+            }
+        }
+        return inserted;
     }
 
     /**

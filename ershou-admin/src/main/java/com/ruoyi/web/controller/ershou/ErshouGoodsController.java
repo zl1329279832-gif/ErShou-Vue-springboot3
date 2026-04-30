@@ -15,6 +15,7 @@ import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -82,6 +83,14 @@ public class ErshouGoodsController extends BaseController
         return getDataTable(list);
     }
 
+    @PreAuthorize("@ss.hasPermi('ershou:goods:list')")
+    @GetMapping("/admin/sellers")
+    public AjaxResult sellerCandidates(String keyword)
+    {
+        List<SysUser> list = goodsService.selectSellerCandidates(keyword);
+        return success(list);
+    }
+
     @PreAuthorize("@ss.hasPermi('ershou:goods:query')")
     @GetMapping("/admin/{goodsId}")
     public AjaxResult adminDetail(@PathVariable Long goodsId)
@@ -105,6 +114,10 @@ public class ErshouGoodsController extends BaseController
     @PutMapping("/admin")
     public AjaxResult adminUpdate(@Validated @RequestBody EsGoods goods)
     {
+        if (goods.getGoodsId() == null)
+        {
+            return error("商品ID不能为空");
+        }
         goods.setUpdateBy(getUsername());
         return toAjax(goodsService.adminUpdate(goods));
     }
@@ -162,5 +175,13 @@ public class ErshouGoodsController extends BaseController
     public AjaxResult forceOffline(@PathVariable Long goodsId)
     {
         return toAjax(goodsService.forceOffline(goodsId));
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:goods:edit')")
+    @Log(title = "商品后台上架", businessType = BusinessType.UPDATE)
+    @PutMapping("/admin/online/{goodsId}")
+    public AjaxResult adminOnline(@PathVariable Long goodsId)
+    {
+        return toAjax(goodsService.adminPutOnShelf(goodsId));
     }
 }

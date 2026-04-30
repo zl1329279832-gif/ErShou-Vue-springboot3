@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.ershou.constant.ErshouConstants;
@@ -11,7 +12,6 @@ import com.ruoyi.ershou.domain.EsCategory;
 import com.ruoyi.ershou.domain.EsGoods;
 import com.ruoyi.ershou.mapper.EsCategoryMapper;
 import com.ruoyi.ershou.mapper.EsFavoriteMapper;
-import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.ershou.mapper.EsGoodsMapper;
 import com.ruoyi.ershou.service.IEsGoodsService;
 import com.ruoyi.system.mapper.SysUserMapper;
@@ -19,6 +19,8 @@ import com.ruoyi.system.mapper.SysUserMapper;
 @Service
 public class EsGoodsServiceImpl implements IEsGoodsService
 {
+    private static final String FRONT_REGISTER_ROLE_KEY = "user";
+
     @Autowired
     private EsGoodsMapper goodsMapper;
 
@@ -49,9 +51,9 @@ public class EsGoodsServiceImpl implements IEsGoodsService
         List<EsGoods> list = goodsMapper.selectFrontGoodsList(query);
         if (currentUserId != null)
         {
-            for (EsGoods g : list)
+            for (EsGoods goods : list)
             {
-                g.setFavorited(favoriteMapper.countFavorite(currentUserId, g.getGoodsId()) > 0);
+                goods.setFavorited(favoriteMapper.countFavorite(currentUserId, goods.getGoodsId()) > 0);
             }
         }
         return list;
@@ -70,18 +72,16 @@ public class EsGoodsServiceImpl implements IEsGoodsService
     }
 
     @Override
+    public List<SysUser> selectSellerCandidates(String keyword)
+    {
+        return sysUserMapper.selectUsersExcludeRoleKey(keyword, FRONT_REGISTER_ROLE_KEY);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int publish(EsGoods goods)
     {
-        EsCategory cat = categoryMapper.selectEsCategoryById(goods.getCategoryId());
-        if (cat == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(cat.getDelFlag()))
-        {
-            throw new ServiceException("????????");
-        }
-        if (!ErshouConstants.CATEGORY_STATUS_NORMAL.equals(cat.getStatus()))
-        {
-            throw new ServiceException("?????????");
-        }
+        checkCategoryVisible(goods.getCategoryId());
         goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
         goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
         if (goods.getStock() == null || goods.getStock() < 1)
@@ -98,33 +98,26 @@ public class EsGoodsServiceImpl implements IEsGoodsService
         EsGoods db = goodsMapper.selectEsGoodsById(goods.getGoodsId());
         if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
         {
-            throw new ServiceException("?????????");
+            throw new ServiceException("商品不存在");
         }
         if (!db.getSellerUserId().equals(sellerUserId))
         {
-            throw new ServiceException("??????????");
+            throw new ServiceException("无权修改该商品");
         }
         if (ErshouConstants.GOODS_AUDIT_PASS.equals(db.getAuditStatus()) && ErshouConstants.GOODS_SALE_TRADING.equals(db.getSaleStatus()))
         {
-            throw new ServiceException("?????????????");
+            throw new ServiceException("交易中商品不可编辑");
         }
         if (ErshouConstants.GOODS_SALE_SOLD.equals(db.getSaleStatus()))
         {
-            throw new ServiceException("???????????????");
+            throw new ServiceException("已售出商品不可编辑");
         }
         if (goods.getCategoryId() != null)
         {
-            EsCategory c = categoryMapper.selectEsCategoryById(goods.getCategoryId());
-            if (c == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(c.getDelFlag()))
-            {
-                throw new ServiceException("????????");
-            }
+            checkCategoryVisible(goods.getCategoryId());
         }
-        if (ErshouConstants.GOODS_AUDIT_REJECT.equals(db.getAuditStatus()) || ErshouConstants.GOODS_AUDIT_PENDING.equals(db.getAuditStatus()))
-        {
-            goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
-            goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
-        }
+        goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
+        goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
         return goodsMapper.updateEsGoods(goods);
     }
 
@@ -135,15 +128,15 @@ public class EsGoodsServiceImpl implements IEsGoodsService
         EsGoods db = goodsMapper.selectEsGoodsById(goodsId);
         if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
         {
-            throw new ServiceException("?????????");
+            throw new ServiceException("商品不存在");
         }
         if (!db.getSellerUserId().equals(sellerUserId))
         {
-            throw new ServiceException("???????");
+            throw new ServiceException("无权下架该商品");
         }
         if (ErshouConstants.GOODS_SALE_TRADING.equals(db.getSaleStatus()))
         {
-            throw new ServiceException("?????????????");
+            throw new ServiceException("交易中商品不可下架");
         }
         return goodsMapper.updateEsGoodsSaleStatus(goodsId, ErshouConstants.GOODS_SALE_OFF);
     }
@@ -155,7 +148,7 @@ public class EsGoodsServiceImpl implements IEsGoodsService
         EsGoods db = goodsMapper.selectEsGoodsById(goodsId);
         if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
         {
-            throw new ServiceException("?????????");
+            throw new ServiceException("商品不存在");
         }
         String remark = StringUtils.isNotEmpty(auditRemark) ? auditRemark : "";
         return goodsMapper.updateEsGoodsAudit(goodsId, ErshouConstants.GOODS_AUDIT_PASS, remark, ErshouConstants.GOODS_SALE_ON);
@@ -165,7 +158,7 @@ public class EsGoodsServiceImpl implements IEsGoodsService
     @Transactional(rollbackFor = Exception.class)
     public int auditReject(Long goodsId, String auditRemark)
     {
-        String remark = StringUtils.isNotEmpty(auditRemark) ? auditRemark : "????????";
+        String remark = StringUtils.isNotEmpty(auditRemark) ? auditRemark : "未填写驳回原因";
         return goodsMapper.updateEsGoodsAudit(goodsId, ErshouConstants.GOODS_AUDIT_REJECT, remark, ErshouConstants.GOODS_SALE_OFF);
     }
 
@@ -173,7 +166,48 @@ public class EsGoodsServiceImpl implements IEsGoodsService
     @Transactional(rollbackFor = Exception.class)
     public int forceOffline(Long goodsId)
     {
+        EsGoods db = goodsMapper.selectEsGoodsById(goodsId);
+        if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
+        {
+            throw new ServiceException("商品不存在");
+        }
+        if (ErshouConstants.GOODS_SALE_SOLD.equals(db.getSaleStatus()))
+        {
+            throw new ServiceException("已售出商品不可强制下架");
+        }
+        if (ErshouConstants.GOODS_SALE_OFF.equals(db.getSaleStatus()))
+        {
+            return 1;
+        }
         return goodsMapper.updateEsGoodsSaleStatus(goodsId, ErshouConstants.GOODS_SALE_OFF);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int adminPutOnShelf(Long goodsId)
+    {
+        EsGoods db = goodsMapper.selectEsGoodsById(goodsId);
+        if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
+        {
+            throw new ServiceException("商品不存在");
+        }
+        if (!ErshouConstants.GOODS_AUDIT_PASS.equals(db.getAuditStatus()))
+        {
+            throw new ServiceException("仅审核通过的商品可上架");
+        }
+        if (ErshouConstants.GOODS_SALE_SOLD.equals(db.getSaleStatus()))
+        {
+            throw new ServiceException("已售出商品不可上架");
+        }
+        if (!ErshouConstants.GOODS_SALE_OFF.equals(db.getSaleStatus()))
+        {
+            throw new ServiceException("当前商品已在售或交易中，无需上架");
+        }
+        if (db.getStock() == null || db.getStock() < 1)
+        {
+            throw new ServiceException("库存至少为1才可上架，请先编辑商品补充库存");
+        }
+        return goodsMapper.updateEsGoodsSaleStatus(goodsId, ErshouConstants.GOODS_SALE_ON);
     }
 
     @Override
@@ -182,12 +216,12 @@ public class EsGoodsServiceImpl implements IEsGoodsService
     {
         if (goods.getSellerUserId() == null)
         {
-            throw new ServiceException("��ָ�������û�ID");
+            throw new ServiceException("请指定卖家用户ID");
         }
         SysUser seller = sysUserMapper.selectUserById(goods.getSellerUserId());
         if (seller == null || !"0".equals(seller.getDelFlag()))
         {
-            throw new ServiceException("�����û������ڻ���ɾ��");
+            throw new ServiceException("卖家用户不存在或已删除");
         }
         return publish(goods);
     }
@@ -199,46 +233,43 @@ public class EsGoodsServiceImpl implements IEsGoodsService
         EsGoods db = goodsMapper.selectEsGoodsById(goods.getGoodsId());
         if (db == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(db.getDelFlag()))
         {
-            throw new ServiceException("��Ʒ������");
+            throw new ServiceException("商品不存在");
         }
         if (ErshouConstants.GOODS_SALE_TRADING.equals(db.getSaleStatus()))
         {
-            throw new ServiceException("��������Ʒ���ɺ�̨�༭����ͨ��������ǿ���¼ܴ���");
+            throw new ServiceException("交易中商品不可后台编辑，请通过订单与强制下架处理");
         }
         if (ErshouConstants.GOODS_SALE_SOLD.equals(db.getSaleStatus()))
         {
-            throw new ServiceException("���۳���Ʒ���ɱ༭");
+            throw new ServiceException("已售出商品不可编辑");
         }
         if (goods.getSellerUserId() != null && !goods.getSellerUserId().equals(db.getSellerUserId()))
         {
             SysUser seller = sysUserMapper.selectUserById(goods.getSellerUserId());
             if (seller == null || !"0".equals(seller.getDelFlag()))
             {
-                throw new ServiceException("�����û������ڻ���ɾ��");
+                throw new ServiceException("卖家用户不存在或已删除");
             }
         }
         if (goods.getCategoryId() != null)
         {
-            EsCategory c = categoryMapper.selectEsCategoryById(goods.getCategoryId());
-            if (c == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(c.getDelFlag()))
-            {
-                throw new ServiceException("���಻����");
-            }
-            if (!ErshouConstants.CATEGORY_STATUS_NORMAL.equals(c.getStatus()))
-            {
-                throw new ServiceException("������ͣ��");
-            }
+            checkCategoryVisible(goods.getCategoryId());
         }
-        if (ErshouConstants.GOODS_AUDIT_PASS.equals(db.getAuditStatus()) && ErshouConstants.GOODS_SALE_ON.equals(db.getSaleStatus()))
-        {
-            goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
-            goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
-        }
-        else if (ErshouConstants.GOODS_AUDIT_REJECT.equals(db.getAuditStatus()) || ErshouConstants.GOODS_AUDIT_PENDING.equals(db.getAuditStatus()))
-        {
-            goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
-            goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
-        }
+        goods.setAuditStatus(ErshouConstants.GOODS_AUDIT_PENDING);
+        goods.setSaleStatus(ErshouConstants.GOODS_SALE_OFF);
         return goodsMapper.updateEsGoods(goods);
+    }
+
+    private void checkCategoryVisible(Long categoryId)
+    {
+        EsCategory category = categoryMapper.selectEsCategoryById(categoryId);
+        if (category == null || !ErshouConstants.DEL_FLAG_NORMAL.equals(category.getDelFlag()))
+        {
+            throw new ServiceException("分类不存在");
+        }
+        if (!ErshouConstants.CATEGORY_STATUS_NORMAL.equals(category.getStatus()) || categoryMapper.selectVisibleCategoryById(categoryId) == null)
+        {
+            throw new ServiceException("分类已停用");
+        }
     }
 }

@@ -1,6 +1,7 @@
 @echo off
+chcp 65001 >nul
 echo.
-echo [пео╒] ╢Р╟ЭWeb╧╓Ёлё╛иЗЁиwar/jar╟Энд╪Ч║ё
+echo [Д©║Ф│╞] Ф┴⌠Е▄┘WebЕ╥╔Г╗▀О╪▄Г■÷Ф┬░war/jarЕ▄┘Ф√┤Д╩╤Ц─┌
 echo.
 
 %~d0

@@ -25,8 +25,14 @@ public interface EsGoodsMapper
 
     int updateEsGoodsSaleStatus(@Param("goodsId") Long goodsId, @Param("saleStatus") String saleStatus);
 
-    /** 支付成功回调：库存大于 0 才更新为交易中并扣减库存 */
+    /** 创建订单时锁定商品，避免重复购买 */
+    int lockGoodsForOrder(@Param("goodsId") Long goodsId);
+
+    /** 支付成功时确认商品进入交易中并扣减库存 */
     int updateGoodsToTrading(@Param("goodsId") Long goodsId);
+
+    /** 取消待支付订单后释放商品锁 */
+    int unlockGoodsAfterOrderCancel(@Param("goodsId") Long goodsId);
 
     int countPendingOrderByGoodsId(@Param("goodsId") Long goodsId);
 

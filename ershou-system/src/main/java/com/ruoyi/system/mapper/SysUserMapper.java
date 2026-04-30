@@ -21,6 +21,15 @@ public interface SysUserMapper
     public List<SysUser> selectUserList(SysUser sysUser);
 
     /**
+     * 查询可作为商品卖家的用户列表，排除指定角色权限字符的用户
+     *
+     * @param keyword 用户名、昵称或手机号关键字
+     * @param excludeRoleKey 需要排除的角色权限字符
+     * @return 用户信息集合
+     */
+    public List<SysUser> selectUsersExcludeRoleKey(@Param("keyword") String keyword, @Param("excludeRoleKey") String excludeRoleKey);
+
+    /**
      * 根据条件分页查询已配用户角色列表
      * 
      * @param user 用户信息

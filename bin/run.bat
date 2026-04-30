@@ -1,6 +1,7 @@
 @echo off
+chcp 65001 >nul
 echo.
-echo [ะลฯข] สนำรJarรüม๎ิหะะWebนคณฬกฃ
+echo [ไฟกๆฏ] ไฝฟ็”จJarๅ‘ฝไปค่ฟ่กWebๅทฅ็จใ€
 echo.
 
 cd %~dp0

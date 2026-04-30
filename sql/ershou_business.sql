@@ -6,6 +6,8 @@
 DROP TABLE IF EXISTS es_category;
 CREATE TABLE es_category (
   category_id   bigint(20)      NOT NULL AUTO_INCREMENT COMMENT '分类ID',
+  parent_id     bigint(20)      DEFAULT 0 COMMENT '父分类ID',
+  ancestors     varchar(500)    DEFAULT '0' COMMENT '祖级列表',
   category_name varchar(64)     NOT NULL DEFAULT '' COMMENT '分类名称',
   order_num     int(4)          DEFAULT 0 COMMENT '排序',
   status        char(1)         DEFAULT '0' COMMENT '状态（0正常 1停用）',
@@ -16,6 +18,7 @@ CREATE TABLE es_category (
   update_time   datetime        DEFAULT NULL COMMENT '更新时间',
   remark        varchar(255)    DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (category_id),
+  KEY idx_es_category_parent (parent_id, del_flag),
   KEY idx_es_category_status (status, del_flag)
 ) ENGINE=InnoDB AUTO_INCREMENT=100 COMMENT='二手商品分类';
 
@@ -103,18 +106,66 @@ CREATE TABLE es_pay_record (
   KEY idx_es_pay_trade (trade_no)
 ) ENGINE=InnoDB COMMENT='支付流水';
 
+-- 商品咨询会话
+DROP TABLE IF EXISTS es_chat_session;
+CREATE TABLE es_chat_session (
+  session_id           bigint(20)      NOT NULL AUTO_INCREMENT COMMENT '会话ID',
+  goods_id             bigint(20)      NOT NULL COMMENT '商品ID',
+  buyer_id             bigint(20)      NOT NULL COMMENT '买家ID',
+  seller_id            bigint(20)      NOT NULL COMMENT '卖家ID',
+  last_message_id      bigint(20)      DEFAULT NULL COMMENT '最后消息ID',
+  last_message_content varchar(1000)   DEFAULT '' COMMENT '最后消息内容',
+  last_sender_id       bigint(20)      DEFAULT NULL COMMENT '最后发送人',
+  buyer_unread         int(11)         NOT NULL DEFAULT 0 COMMENT '买家未读数',
+  seller_unread        int(11)         NOT NULL DEFAULT 0 COMMENT '卖家未读数',
+  create_time          datetime        DEFAULT NULL COMMENT '创建时间',
+  update_time          datetime        DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (session_id),
+  UNIQUE KEY uk_es_chat_goods_buyer_seller (goods_id, buyer_id, seller_id),
+  KEY idx_es_chat_buyer (buyer_id, update_time),
+  KEY idx_es_chat_seller (seller_id, update_time)
+) ENGINE=InnoDB COMMENT='商品咨询会话';
+
+-- 商品咨询消息
+DROP TABLE IF EXISTS es_chat_message;
+CREATE TABLE es_chat_message (
+  message_id  bigint(20)      NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+  session_id  bigint(20)      NOT NULL COMMENT '会话ID',
+  goods_id    bigint(20)      NOT NULL COMMENT '商品ID',
+  sender_id   bigint(20)      NOT NULL COMMENT '发送人ID',
+  receiver_id bigint(20)      NOT NULL COMMENT '接收人ID',
+  content     varchar(1000)   NOT NULL COMMENT '消息内容',
+  read_flag   char(1)         NOT NULL DEFAULT '0' COMMENT '已读（0未读 1已读）',
+  create_time datetime        DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (message_id),
+  KEY idx_es_chat_msg_session (session_id, create_time),
+  KEY idx_es_chat_msg_receiver (receiver_id, read_flag)
+) ENGINE=InnoDB COMMENT='商品咨询消息';
+
 -- ----------------------------
 -- 初始化数据
 -- ----------------------------
-INSERT INTO es_category (category_id, category_name, order_num, status, del_flag, create_by, create_time) VALUES
-(1, '教材图书', 1, '0', '0', 'admin', NOW()),
-(2, '数码电器', 2, '0', '0', 'admin', NOW()),
-(3, '生活用品', 3, '0', '0', 'admin', NOW()),
-(4, '运动户外', 4, '0', '0', 'admin', NOW()),
-(5, '服装鞋帽', 5, '0', '0', 'admin', NOW()),
-(6, '其他物品', 6, '0', '0', 'admin', NOW());
+INSERT INTO es_category (category_id, parent_id, ancestors, category_name, order_num, status, del_flag, create_by, create_time) VALUES
+(1, 0, '0', '教材图书', 1, '0', '0', 'admin', NOW()),
+(101, 1, '0,1', '公共课教材', 1, '0', '0', 'admin', NOW()),
+(102, 1, '0,1', '专业课教材', 2, '0', '0', 'admin', NOW()),
+(103, 1, '0,1', '课外读物', 3, '0', '0', 'admin', NOW()),
+(2, 0, '0', '数码电器', 2, '0', '0', 'admin', NOW()),
+(201, 2, '0,2', '电脑配件', 1, '0', '0', 'admin', NOW()),
+(202, 2, '0,2', '手机平板', 2, '0', '0', 'admin', NOW()),
+(203, 2, '0,2', '耳机音箱', 3, '0', '0', 'admin', NOW()),
+(3, 0, '0', '生活用品', 3, '0', '0', 'admin', NOW()),
+(301, 3, '0,3', '宿舍用品', 1, '0', '0', 'admin', NOW()),
+(302, 3, '0,3', '学习文具', 2, '0', '0', 'admin', NOW()),
+(4, 0, '0', '运动户外', 4, '0', '0', 'admin', NOW()),
+(401, 4, '0,4', '球类运动', 1, '0', '0', 'admin', NOW()),
+(402, 4, '0,4', '健身器材', 2, '0', '0', 'admin', NOW()),
+(5, 0, '0', '服装鞋帽', 5, '0', '0', 'admin', NOW()),
+(501, 5, '0,5', '服饰', 1, '0', '0', 'admin', NOW()),
+(502, 5, '0,5', '鞋包', 2, '0', '0', 'admin', NOW()),
+(6, 0, '0', '其他物品', 6, '0', '0', 'admin', NOW());
 
 -- 示例商品（用户ID 2 为 ry 测试账号：一条待审一条已上架）
 INSERT INTO es_goods (goods_id, title, category_id, price, quality_tag, images, description, seller_user_id, stock, audit_status, audit_remark, sale_status, del_flag, create_by, create_time) VALUES
-(1, '示例二手大学教材', 1, 15.00, '八成新', '', '<p>无笔记，封面略有磨损</p>', 2, 1, '0', '', '0', '0', 'ry', NOW()),
-(2, '示例无线鼠标', 2, 35.00, '九成新', '', '<p>功能正常</p>', 2, 1, '1', '', '1', '0', 'ry', NOW());
+(1, '示例二手大学教材', 101, 15.00, '八成新', '', '<p>无笔记，封面略有磨损</p>', 2, 1, '0', '', '0', '0', 'ry', NOW()),
+(2, '示例无线鼠标', 201, 35.00, '九成新', '', '<p>功能正常</p>', 2, 1, '1', '', '1', '0', 'ry', NOW());

@@ -2,12 +2,12 @@ package com.ruoyi.ershou.domain;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import com.ruoyi.common.core.domain.BaseEntity;
+import com.ruoyi.common.core.domain.TreeEntity;
 
 /**
  * 二手商品分类
  */
-public class EsCategory extends BaseEntity
+public class EsCategory extends TreeEntity
 {
     private static final long serialVersionUID = 1L;
 
@@ -16,8 +16,6 @@ public class EsCategory extends BaseEntity
     @NotBlank(message = "分类名称不能为空")
     @Size(max = 64, message = "分类名称长度不能超过64个字符")
     private String categoryName;
-
-    private Integer orderNum;
 
     private String status;
 
@@ -41,16 +39,6 @@ public class EsCategory extends BaseEntity
     public void setCategoryName(String categoryName)
     {
         this.categoryName = categoryName;
-    }
-
-    public Integer getOrderNum()
-    {
-        return orderNum;
-    }
-
-    public void setOrderNum(Integer orderNum)
-    {
-        this.orderNum = orderNum;
     }
 
     public String getStatus()

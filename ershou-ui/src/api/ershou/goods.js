@@ -12,6 +12,10 @@ export function listAdminGoods(query) {
   return request({ url: '/ershou/goods/admin/list', method: 'get', params: query })
 }
 
+export function listSellerCandidates(query) {
+  return request({ url: '/ershou/goods/admin/sellers', method: 'get', params: query })
+}
+
 export function getAdminGoods(goodsId) {
   return request({ url: '/ershou/goods/admin/' + goodsId, method: 'get' })
 }
@@ -50,4 +54,8 @@ export function auditReject(id, auditRemark) {
 
 export function forceOfflineGoods(id) {
   return request({ url: '/ershou/goods/admin/forceOffline/' + id, method: 'put' })
+}
+
+export function adminOnlineGoods(id) {
+  return request({ url: '/ershou/goods/admin/online/' + id, method: 'put' })
 }

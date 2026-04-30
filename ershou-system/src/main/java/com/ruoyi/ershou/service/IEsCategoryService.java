@@ -9,7 +9,9 @@ public interface IEsCategoryService
 
     List<EsCategory> selectList(EsCategory query);
 
-    List<EsCategory> selectEnabledList();
+    List<EsCategory> selectListExcludeChild(Long categoryId);
+
+    List<EsCategory> selectEnabledTree();
 
     int insert(EsCategory category);
 

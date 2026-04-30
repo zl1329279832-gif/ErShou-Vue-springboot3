@@ -64,8 +64,23 @@ public class TokenService
     {
         // 获取请求携带的令牌
         String token = getToken(request);
+        return getLoginUserByToken(token);
+    }
+
+    /**
+     * 根据原始令牌获取用户身份信息，供 WebSocket 握手等非标准请求头场景使用。
+     *
+     * @param token 令牌
+     * @return 用户信息
+     */
+    public LoginUser getLoginUserByToken(String token)
+    {
         if (StringUtils.isNotEmpty(token))
         {
+            if (token.startsWith(Constants.TOKEN_PREFIX))
+            {
+                token = token.replace(Constants.TOKEN_PREFIX, "");
+            }
             try
             {
                 Claims claims = parseToken(token);

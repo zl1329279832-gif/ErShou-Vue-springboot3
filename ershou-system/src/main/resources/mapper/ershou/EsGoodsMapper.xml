@@ -50,7 +50,7 @@
         left join sys_user u on u.user_id = g.seller_user_id
         left join es_category c on c.category_id = g.category_id
         where g.del_flag = '0' and g.audit_status = '1' and g.sale_status = '1'
-        <if test="categoryId != null">and g.category_id = #{categoryId}</if>
+        <if test="categoryId != null">and (g.category_id = #{categoryId} or find_in_set(#{categoryId}, c.ancestors))</if>
         <if test="title != null and title != ''">and (g.title like concat('%', #{title}, '%') or g.description like concat('%', #{title}, '%'))</if>
         order by g.create_time desc
     </select>
@@ -62,7 +62,7 @@
         left join es_category c on c.category_id = g.category_id
         where g.del_flag = '0'
         <if test="title != null and title != ''">and g.title like concat('%', #{title}, '%')</if>
-        <if test="categoryId != null">and g.category_id = #{categoryId}</if>
+        <if test="categoryId != null">and (g.category_id = #{categoryId} or find_in_set(#{categoryId}, c.ancestors))</if>
         <if test="auditStatus != null and auditStatus != ''">and g.audit_status = #{auditStatus}</if>
         <if test="saleStatus != null and saleStatus != ''">and g.sale_status = #{saleStatus}</if>
         <if test="sellerUserId != null">and g.seller_user_id = #{sellerUserId}</if>
@@ -99,6 +99,7 @@
             <if test="description != null">description = #{description},</if>
             <if test="sellerUserId != null">seller_user_id = #{sellerUserId},</if>
             <if test="stock != null">stock = #{stock},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
             <if test="saleStatus != null">sale_status = #{saleStatus},</if>
             <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
@@ -117,9 +118,29 @@
         update es_goods set sale_status = #{saleStatus}, update_time = now() where goods_id = #{goodsId} and del_flag = '0'
     </update>
 
+    <update id="lockGoodsForOrder">
+        update es_goods set sale_status = '2', update_time = now()
+        where goods_id = #{goodsId} and del_flag = '0' and sale_status = '1' and stock > 0
+    </update>
+
     <update id="updateGoodsToTrading">
         update es_goods set sale_status = '2', stock = 0, update_time = now()
-        where goods_id = #{goodsId} and del_flag = '0' and sale_status = '1' and stock > 0
+        where goods_id = #{goodsId} and del_flag = '0' and sale_status in ('1', '2') and stock > 0
+    </update>
+
+    <update id="unlockGoodsAfterOrderCancel">
+        update es_goods g
+        set g.sale_status = '1',
+            g.update_time = now()
+        where g.goods_id = #{goodsId}
+          and g.del_flag = '0'
+          and g.sale_status = '2'
+          and not exists (
+              select 1
+              from es_order o
+              where o.goods_id = g.goods_id
+                and o.order_status in ('0', '1')
+          )
     </update>
 
     <select id="countPendingOrderByGoodsId" resultType="int">

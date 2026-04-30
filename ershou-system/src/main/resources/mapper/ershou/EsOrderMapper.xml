@@ -62,7 +62,7 @@
         left join sys_user bu on bu.user_id = o.buyer_id
         left join sys_user su on su.user_id = o.seller_id
         where o.buyer_id = #{buyerId}
-        <if test="orderStatus != null and orderStatus != ''">and o.order_status = #{orderStatus}</if>
+        <if test="query != null and query.orderStatus != null and query.orderStatus != ''">and o.order_status = #{query.orderStatus}</if>
         order by o.create_time desc
     </select>
 
@@ -73,7 +73,7 @@
         left join sys_user bu on bu.user_id = o.buyer_id
         left join sys_user su on su.user_id = o.seller_id
         where o.seller_id = #{sellerId}
-        <if test="orderStatus != null and orderStatus != ''">and o.order_status = #{orderStatus}</if>
+        <if test="query != null and query.orderStatus != null and query.orderStatus != ''">and o.order_status = #{query.orderStatus}</if>
         order by o.create_time desc
     </select>
 
@@ -123,7 +123,7 @@
     </update>
 
     <select id="countPendingOrderByGoodsId" resultType="int">
-        select count(*) from es_order where goods_id = #{goodsId} and order_status = '0'
+        select count(*) from es_order where goods_id = #{goodsId} and order_status in ('0', '1')
     </select>
 
     <select id="countOrderTotal" resultType="long">select count(*) from es_order</select>

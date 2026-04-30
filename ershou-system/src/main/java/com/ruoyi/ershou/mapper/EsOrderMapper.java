@@ -10,9 +10,9 @@ public interface EsOrderMapper
 
     EsOrder selectEsOrderByOrderNo(String orderNo);
 
-    List<EsOrder> selectMyBuyOrders(@Param("buyerId") Long buyerId, EsOrder query);
+    List<EsOrder> selectMyBuyOrders(@Param("buyerId") Long buyerId, @Param("query") EsOrder query);
 
-    List<EsOrder> selectMySellOrders(@Param("sellerId") Long sellerId, EsOrder query);
+    List<EsOrder> selectMySellOrders(@Param("sellerId") Long sellerId, @Param("query") EsOrder query);
 
     List<EsOrder> selectAdminOrderList(EsOrder query);
 

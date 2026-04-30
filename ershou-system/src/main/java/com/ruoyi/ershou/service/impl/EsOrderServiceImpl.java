@@ -103,10 +103,10 @@ public class EsOrderServiceImpl implements IEsOrderService
         {
             throw new ServiceException("库存不足");
         }
-        int pending = orderMapper.countPendingOrderByGoodsId(goodsId);
-        if (pending > 0)
+        int activeOrderCount = orderMapper.countPendingOrderByGoodsId(goodsId);
+        if (activeOrderCount > 0)
         {
-            throw new ServiceException("该商品已有他人待支付订单");
+            throw new ServiceException("该商品已有进行中的订单");
         }
         EsOrder order = new EsOrder();
         order.setOrderNo("ES" + IdUtils.fastSimpleUUID());
@@ -119,6 +119,11 @@ public class EsOrderServiceImpl implements IEsOrderService
         order.setPayChannel("");
         order.setPayDeadline(Date.from(Instant.now().plus(PAY_DEADLINE_MINUTES, ChronoUnit.MINUTES)));
         orderMapper.insertEsOrder(order);
+        int locked = goodsMapper.lockGoodsForOrder(goodsId);
+        if (locked == 0)
+        {
+            throw new ServiceException("商品已被购买或锁定");
+        }
         return orderMapper.selectEsOrderById(order.getOrderId());
     }
 
@@ -139,7 +144,12 @@ public class EsOrderServiceImpl implements IEsOrderService
         {
             throw new ServiceException("仅待支付订单可取消");
         }
-        return orderMapper.updateEsOrderCancel(orderId, buyerId);
+        int rows = orderMapper.updateEsOrderCancel(orderId, buyerId);
+        if (rows > 0)
+        {
+            goodsMapper.unlockGoodsAfterOrderCancel(o.getGoodsId());
+        }
+        return rows;
     }
 
     @Override

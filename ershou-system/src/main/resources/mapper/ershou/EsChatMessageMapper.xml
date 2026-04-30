@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ershou.mapper.EsChatMessageMapper">
+
+    <resultMap type="com.ruoyi.ershou.domain.EsChatMessage" id="EsChatMessageResult">
+        <id property="messageId" column="message_id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="content" column="content"/>
+        <result property="readFlag" column="read_flag"/>
+        <result property="createTime" column="create_time"/>
+        <result property="senderNickName" column="sender_nick_name"/>
+        <result property="receiverNickName" column="receiver_nick_name"/>
+    </resultMap>
+
+    <sql id="messageCols">
+        m.message_id, m.session_id, m.goods_id, m.sender_id, m.receiver_id, m.content, m.read_flag, m.create_time,
+        su.nick_name as sender_nick_name, ru.nick_name as receiver_nick_name
+    </sql>
+
+    <select id="selectMessageById" resultMap="EsChatMessageResult">
+        select <include refid="messageCols"/>
+        from es_chat_message m
+        left join sys_user su on su.user_id = m.sender_id
+        left join sys_user ru on ru.user_id = m.receiver_id
+        where m.message_id = #{messageId}
+    </select>
+
+    <select id="selectMessagesBySessionId" resultMap="EsChatMessageResult">
+        select <include refid="messageCols"/>
+        from es_chat_message m
+        left join sys_user su on su.user_id = m.sender_id
+        left join sys_user ru on ru.user_id = m.receiver_id
+        where m.session_id = #{sessionId}
+        order by m.create_time asc, m.message_id asc
+    </select>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="messageId" keyColumn="message_id">
+        insert into es_chat_message (session_id, goods_id, sender_id, receiver_id, content, read_flag, create_time)
+        values (#{sessionId}, #{goodsId}, #{senderId}, #{receiverId}, #{content}, #{readFlag}, now())
+    </insert>
+
+    <update id="markSessionMessagesRead">
+        update es_chat_message
+        set read_flag = '1'
+        where session_id = #{sessionId}
+          and receiver_id = #{userId}
+          and read_flag = '0'
+    </update>
+</mapper>

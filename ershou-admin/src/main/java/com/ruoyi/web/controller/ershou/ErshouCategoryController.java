@@ -16,7 +16,6 @@ import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
-import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.ershou.domain.EsCategory;
 import com.ruoyi.ershou.service.IEsCategoryService;
@@ -32,17 +31,23 @@ public class ErshouCategoryController extends BaseController
     @GetMapping("/public/list")
     public AjaxResult publicList()
     {
-        List<EsCategory> list = categoryService.selectEnabledList();
+        List<EsCategory> list = categoryService.selectEnabledTree();
         return success(list);
     }
 
     @PreAuthorize("@ss.hasPermi('ershou:category:list')")
     @GetMapping("/list")
-    public TableDataInfo list(EsCategory query)
+    public AjaxResult list(EsCategory query)
     {
-        startPage();
         List<EsCategory> list = categoryService.selectList(query);
-        return getDataTable(list);
+        return success(list);
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:list')")
+    @GetMapping("/list/exclude/{categoryId}")
+    public AjaxResult excludeChild(@PathVariable Long categoryId)
+    {
+        return success(categoryService.selectListExcludeChild(categoryId));
     }
 
     @PreAuthorize("@ss.hasPermi('ershou:category:query')")
