@@ -98,6 +98,12 @@ export const constantRoutes = [
         meta: { title: '我的订单' }
       },
       {
+        path: 'chat',
+        name: 'FrontChat',
+        component: () => import('@/views/front/Chat'),
+        meta: { title: '我的消息' }
+      },
+      {
         path: 'pay/return',
         name: 'FrontPayReturn',
         component: () => import('@/views/front/PayReturn'),
