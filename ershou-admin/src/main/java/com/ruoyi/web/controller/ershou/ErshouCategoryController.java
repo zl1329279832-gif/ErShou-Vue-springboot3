@@ -1,0 +1,80 @@
+package com.ruoyi.web.controller.ershou;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.ruoyi.common.annotation.Anonymous;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.ershou.domain.EsCategory;
+import com.ruoyi.ershou.service.IEsCategoryService;
+
+@RestController
+@RequestMapping("/ershou/category")
+public class ErshouCategoryController extends BaseController
+{
+    @Autowired
+    private IEsCategoryService categoryService;
+
+    @Anonymous
+    @GetMapping("/public/list")
+    public AjaxResult publicList()
+    {
+        List<EsCategory> list = categoryService.selectEnabledList();
+        return success(list);
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(EsCategory query)
+    {
+        startPage();
+        List<EsCategory> list = categoryService.selectList(query);
+        return getDataTable(list);
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:query')")
+    @GetMapping("/get/{categoryId}")
+    public AjaxResult getInfo(@PathVariable Long categoryId)
+    {
+        return success(categoryService.selectById(categoryId));
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:add')")
+    @Log(title = "二手分类", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody EsCategory category)
+    {
+        category.setCreateBy(getUsername());
+        return toAjax(categoryService.insert(category));
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:edit')")
+    @Log(title = "二手分类", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody EsCategory category)
+    {
+        category.setUpdateBy(getUsername());
+        return toAjax(categoryService.update(category));
+    }
+
+    @PreAuthorize("@ss.hasPermi('ershou:category:remove')")
+    @Log(title = "二手分类", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{categoryIds}")
+    public AjaxResult remove(@PathVariable Long[] categoryIds)
+    {
+        return toAjax(categoryService.deleteByIds(categoryIds));
+    }
+}

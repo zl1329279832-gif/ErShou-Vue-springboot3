@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ershou.mapper.EsPayRecordMapper">
+
+    <resultMap type="com.ruoyi.ershou.domain.EsPayRecord" id="EsPayRecordResult">
+        <id property="recordId" column="record_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="amount" column="amount"/>
+        <result property="payChannel" column="pay_channel"/>
+        <result property="payStatus" column="pay_status"/>
+        <result property="tradeNo" column="trade_no"/>
+        <result property="createTime" column="create_time"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <select id="selectEsPayRecordList" resultMap="EsPayRecordResult">
+        select r.record_id, r.order_id, r.order_no, r.amount, r.pay_channel, r.pay_status, r.trade_no, r.create_time, r.pay_time, r.remark
+        from es_pay_record r
+        left join es_order o on o.order_id = r.order_id
+        <where>
+            <if test="orderNo != null and orderNo != ''">and r.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="payStatus != null and payStatus != ''">and r.pay_status = #{payStatus}</if>
+            <if test="tradeNo != null and tradeNo != ''">and r.trade_no like concat('%', #{tradeNo}, '%')</if>
+        </where>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectMyPayRecords" resultMap="EsPayRecordResult">
+        select r.record_id, r.order_id, r.order_no, r.amount, r.pay_channel, r.pay_status, r.trade_no, r.create_time, r.pay_time, r.remark
+        from es_pay_record r
+        inner join es_order o on o.order_id = r.order_id
+        where o.buyer_id = #{userId} or o.seller_id = #{userId}
+        order by r.create_time desc
+    </select>
+
+    <select id="selectByOrderIdAndTradeNo" resultMap="EsPayRecordResult">
+        select record_id, order_id, order_no, amount, pay_channel, pay_status, trade_no, create_time, pay_time, remark
+        from es_pay_record where order_id = #{orderId} and trade_no = #{tradeNo} limit 1
+    </select>
+
+    <insert id="insertEsPayRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into es_pay_record (order_id, order_no, amount, pay_channel, pay_status, trade_no, create_time, pay_time, remark)
+        values (#{orderId}, #{orderNo}, #{amount}, #{payChannel}, #{payStatus}, #{tradeNo}, now(), #{payTime}, #{remark})
+    </insert>
+
+    <update id="updateEsPayRecord">
+        update es_pay_record
+        <set>
+            <if test="payStatus != null">pay_status = #{payStatus},</if>
+            <if test="payTime != null">pay_time = #{payTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        where record_id = #{recordId}
+    </update>
+</mapper>

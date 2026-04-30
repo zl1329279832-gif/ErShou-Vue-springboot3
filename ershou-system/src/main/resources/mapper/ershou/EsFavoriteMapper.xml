@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ershou.mapper.EsFavoriteMapper">
+
+    <resultMap type="com.ruoyi.ershou.domain.EsFavorite" id="EsFavoriteResult">
+        <id property="favoriteId" column="favorite_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="createTime" column="create_time"/>
+        <association property="goods" javaType="com.ruoyi.ershou.domain.EsGoods">
+            <id property="goodsId" column="g_goods_id"/>
+            <result property="title" column="g_title"/>
+            <result property="categoryId" column="g_category_id"/>
+            <result property="price" column="g_price"/>
+            <result property="qualityTag" column="g_quality_tag"/>
+            <result property="images" column="g_images"/>
+            <result property="description" column="g_description"/>
+            <result property="sellerUserId" column="g_seller_user_id"/>
+            <result property="stock" column="g_stock"/>
+            <result property="auditStatus" column="g_audit_status"/>
+            <result property="saleStatus" column="g_sale_status"/>
+            <result property="createTime" column="g_create_time"/>
+        </association>
+    </resultMap>
+
+    <select id="selectByUserAndGoods" resultMap="EsFavoriteResult">
+        select favorite_id, user_id, goods_id, create_time from es_favorite
+        where user_id = #{userId} and goods_id = #{goodsId}
+    </select>
+
+    <select id="countFavorite" resultType="int">
+        select count(*) from es_favorite where user_id = #{userId} and goods_id = #{goodsId}
+    </select>
+
+    <insert id="insertEsFavorite" useGeneratedKeys="true" keyProperty="favoriteId">
+        insert into es_favorite (user_id, goods_id, create_time) values (#{userId}, #{goodsId}, now())
+    </insert>
+
+    <delete id="deleteEsFavorite">
+        delete from es_favorite where user_id = #{userId} and goods_id = #{goodsId}
+    </delete>
+
+    <select id="selectFavoriteListByUserId" resultMap="EsFavoriteResult">
+        select f.favorite_id, f.user_id, f.goods_id, f.create_time,
+            g.goods_id as g_goods_id, g.title as g_title, g.category_id as g_category_id, g.price as g_price,
+            g.quality_tag as g_quality_tag, g.images as g_images, g.description as g_description,
+            g.seller_user_id as g_seller_user_id, g.stock as g_stock, g.audit_status as g_audit_status,
+            g.sale_status as g_sale_status, g.create_time as g_create_time
+        from es_favorite f
+        inner join es_goods g on g.goods_id = f.goods_id and g.del_flag = '0'
+        where f.user_id = #{userId}
+        order by f.create_time desc
+    </select>
+</mapper>

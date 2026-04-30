@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ershou.mapper.EsOrderMapper">
+
+    <resultMap type="com.ruoyi.ershou.domain.EsOrder" id="EsOrderResult">
+        <id property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="buyerId" column="buyer_id"/>
+        <result property="sellerId" column="seller_id"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="orderStatus" column="order_status"/>
+        <result property="payStatus" column="pay_status"/>
+        <result property="payChannel" column="pay_channel"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="payDeadline" column="pay_deadline"/>
+        <result property="finishTime" column="finish_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+        <result property="buyerNickName" column="buyer_nick_name"/>
+        <result property="sellerNickName" column="seller_nick_name"/>
+        <association property="goods" javaType="com.ruoyi.ershou.domain.EsGoods">
+            <id property="goodsId" column="g_goods_id"/>
+            <result property="title" column="g_title"/>
+            <result property="images" column="g_images"/>
+            <result property="price" column="g_price"/>
+            <result property="qualityTag" column="g_quality_tag"/>
+            <result property="saleStatus" column="g_sale_status"/>
+        </association>
+    </resultMap>
+
+    <sql id="orderJoinGoods">
+        o.order_id, o.order_no, o.goods_id, o.buyer_id, o.seller_id, o.total_amount, o.order_status, o.pay_status,
+        o.pay_channel, o.pay_time, o.pay_deadline, o.finish_time, o.create_time, o.update_time, o.remark,
+        bu.nick_name as buyer_nick_name, su.nick_name as seller_nick_name,
+        g.goods_id as g_goods_id, g.title as g_title, g.images as g_images, g.price as g_price, g.quality_tag as g_quality_tag, g.sale_status as g_sale_status
+    </sql>
+
+    <select id="selectEsOrderById" resultMap="EsOrderResult">
+        select <include refid="orderJoinGoods"/>
+        from es_order o
+        left join es_goods g on g.goods_id = o.goods_id
+        left join sys_user bu on bu.user_id = o.buyer_id
+        left join sys_user su on su.user_id = o.seller_id
+        where o.order_id = #{orderId}
+    </select>
+
+    <select id="selectEsOrderByOrderNo" resultMap="EsOrderResult">
+        select <include refid="orderJoinGoods"/>
+        from es_order o
+        left join es_goods g on g.goods_id = o.goods_id
+        left join sys_user bu on bu.user_id = o.buyer_id
+        left join sys_user su on su.user_id = o.seller_id
+        where o.order_no = #{orderNo}
+    </select>
+
+    <select id="selectMyBuyOrders" resultMap="EsOrderResult">
+        select <include refid="orderJoinGoods"/>
+        from es_order o
+        left join es_goods g on g.goods_id = o.goods_id
+        left join sys_user bu on bu.user_id = o.buyer_id
+        left join sys_user su on su.user_id = o.seller_id
+        where o.buyer_id = #{buyerId}
+        <if test="orderStatus != null and orderStatus != ''">and o.order_status = #{orderStatus}</if>
+        order by o.create_time desc
+    </select>
+
+    <select id="selectMySellOrders" resultMap="EsOrderResult">
+        select <include refid="orderJoinGoods"/>
+        from es_order o
+        left join es_goods g on g.goods_id = o.goods_id
+        left join sys_user bu on bu.user_id = o.buyer_id
+        left join sys_user su on su.user_id = o.seller_id
+        where o.seller_id = #{sellerId}
+        <if test="orderStatus != null and orderStatus != ''">and o.order_status = #{orderStatus}</if>
+        order by o.create_time desc
+    </select>
+
+    <select id="selectAdminOrderList" resultMap="EsOrderResult">
+        select <include refid="orderJoinGoods"/>
+        from es_order o
+        left join es_goods g on g.goods_id = o.goods_id
+        left join sys_user bu on bu.user_id = o.buyer_id
+        left join sys_user su on su.user_id = o.seller_id
+        <where>
+            <if test="orderNo != null and orderNo != ''">and o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="orderStatus != null and orderStatus != ''">and o.order_status = #{orderStatus}</if>
+            <if test="payStatus != null and payStatus != ''">and o.pay_status = #{payStatus}</if>
+            <if test="buyerId != null">and o.buyer_id = #{buyerId}</if>
+            <if test="sellerId != null">and o.seller_id = #{sellerId}</if>
+            <if test="goodsId != null">and o.goods_id = #{goodsId}</if>
+            <if test="buyerNameSearch != null and buyerNameSearch != ''">
+                and bu.user_name like concat('%', #{buyerNameSearch}, '%')
+            </if>
+            <if test="goodsTitleSearch != null and goodsTitleSearch != ''">
+                and g.title like concat('%', #{goodsTitleSearch}, '%')
+            </if>
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <insert id="insertEsOrder" useGeneratedKeys="true" keyProperty="orderId" keyColumn="order_id">
+        insert into es_order (order_no, goods_id, buyer_id, seller_id, total_amount, order_status, pay_status,
+            pay_channel, pay_time, pay_deadline, finish_time, create_time, update_time, remark)
+        values (#{orderNo}, #{goodsId}, #{buyerId}, #{sellerId}, #{totalAmount}, #{orderStatus}, #{payStatus},
+            #{payChannel}, #{payTime}, #{payDeadline}, #{finishTime}, now(), now(), #{remark})
+    </insert>
+
+    <update id="updateEsOrderCancel">
+        update es_order set order_status = '3', update_time = now()
+        where order_id = #{orderId} and buyer_id = #{buyerId} and order_status = '0'
+    </update>
+
+    <update id="updateEsOrderPaySuccess">
+        update es_order set order_status = '1', pay_status = '1', pay_channel = #{payChannel}, pay_time = now(), update_time = now()
+        where order_id = #{orderId} and order_status = '0' and pay_status = '0'
+    </update>
+
+    <update id="updateEsOrderComplete">
+        update es_order set order_status = '2', finish_time = now(), update_time = now()
+        where order_id = #{orderId} and buyer_id = #{buyerId} and order_status = '1'
+    </update>
+
+    <select id="countPendingOrderByGoodsId" resultType="int">
+        select count(*) from es_order where goods_id = #{goodsId} and order_status = '0'
+    </select>
+
+    <select id="countOrderTotal" resultType="long">select count(*) from es_order</select>
+    <select id="countOrderPendingPay" resultType="long">select count(*) from es_order where order_status = '0'</select>
+    <select id="countOrderCompleted" resultType="long">select count(*) from es_order where order_status = '2'</select>
+    <select id="countOrderPaySuccess" resultType="long">select count(*) from es_order where pay_status = '1'</select>
+</mapper>
