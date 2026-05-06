@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.ershou.mapper.EsPayRecordMapper">
+<mapper namespace="com.ershou.ershou.mapper.EsPayRecordMapper">
 
-    <resultMap type="com.ruoyi.ershou.domain.EsPayRecord" id="EsPayRecordResult">
+    <resultMap type="com.ershou.ershou.domain.EsPayRecord" id="EsPayRecordResult">
         <id property="recordId" column="record_id"/>
         <result property="orderId" column="order_id"/>
         <result property="orderNo" column="order_no"/>

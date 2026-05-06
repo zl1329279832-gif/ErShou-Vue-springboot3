@@ -95,7 +95,7 @@ export default {
         this.submitting = true
         publishGoods(this.form).then(() => {
           this.$message.success('已提交审核')
-          this.$router.push('/front/home')
+          this.$router.push('/front/my-goods')
         }).finally(() => { this.submitting = false })
       })
     }

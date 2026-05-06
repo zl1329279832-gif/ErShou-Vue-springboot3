@@ -1,10 +1,10 @@
 <template>
   <div class="front-page pay-return-page">
     <section class="front-card result-card">
-      <div class="result-icon">✓</div>
+      <div class="result-icon" :class="{ pending: checking, error: failed }">{{ resultIcon }}</div>
       <div class="hero-badge">支付结果</div>
-      <h1>已从支付宝沙箱同步跳转返回</h1>
-      <p>最终支付结果以服务端异步通知为准，请到我的订单查看最新状态。</p>
+      <h1>{{ title }}</h1>
+      <p>{{ description }}</p>
       <div class="actions">
         <el-button type="primary" class="primary-btn" @click="$router.push('/front/orders')">我的订单</el-button>
         <el-button class="ghost-btn" @click="$router.push('/front/home')">返回首页</el-button>
@@ -14,8 +14,49 @@
 </template>
 
 <script>
+import { confirmAlipayReturn } from '@/api/ershou/pay'
+
 export default {
-  name: 'FrontPayReturn'
+  name: 'FrontPayReturn',
+  data() {
+    return {
+      checking: false,
+      failed: false
+    }
+  },
+  computed: {
+    resultIcon() {
+      if (this.checking) return '...'
+      return this.failed ? '!' : '✓'
+    },
+    title() {
+      if (this.checking) return '正在确认支付结果'
+      return this.failed ? '支付结果确认失败' : '支付成功，订单已更新'
+    },
+    description() {
+      if (this.checking) return '正在根据支付宝同步返回参数确认订单状态，请稍候。'
+      return this.failed ? '请稍后到我的订单查看结果，或联系管理员检查支付宝回调日志。' : '已完成同步确认，最终结果仍以支付宝异步通知为准。'
+    }
+  },
+  created() {
+    this.confirmReturn()
+  },
+  methods: {
+    confirmReturn() {
+      const query = this.$route.query || {}
+      if (!query.out_trade_no || !query.trade_no || !query.total_amount || !query.sign) {
+        return
+      }
+      this.checking = true
+      confirmAlipayReturn(query).then(() => {
+        this.failed = false
+      }).catch(() => {
+        this.failed = true
+      }).finally(() => {
+        this.checking = false
+      })
+    }
+  }
 }
 </script>
 
@@ -53,6 +94,14 @@ export default {
   font-weight: 800;
   background: linear-gradient(135deg, #18b885, #4d8bff);
   box-shadow: 0 14px 28px rgba(24, 184, 133, 0.22);
+}
+
+.result-icon.pending {
+  background: linear-gradient(135deg, #4d8bff, #7aa8ff);
+}
+
+.result-icon.error {
+  background: linear-gradient(135deg, #ff6b3d, #f56c6c);
 }
 
 .hero-badge {

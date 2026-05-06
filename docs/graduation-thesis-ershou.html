@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园二手物品分享及交易系统的设计与实现</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 2.7cm 2.4cm 2.4cm 2.6cm;
+      @bottom-center {
+        content: counter(page);
+        font-family: "SimSun", "宋体", serif;
+        font-size: 10.5pt;
+      }
+    }
+
+    :root {
+      --body-font: "SimSun", "宋体", serif;
+      --title-font: "SimHei", "黑体", sans-serif;
+      --cover-font: "STZhongsong", "华文中宋", "SimSun", serif;
+      --text-size: 12pt;
+      --line-height: 20pt;
+      --border: #1f2933;
+      --muted: #5f6b7a;
+      --soft: #f6f8fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: #eef1f5;
+      color: #111;
+      font-family: var(--body-font);
+      font-size: var(--text-size);
+      line-height: var(--line-height);
+    }
+
+    body {
+      counter-reset: pageNo;
+    }
+
+    .paper {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 18px auto;
+      padding: 2.7cm 2.4cm 2.4cm 2.6cm;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    .page-break {
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .cover {
+      min-height: 240mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      font-family: var(--cover-font);
+    }
+
+    .school-name {
+      margin: 10mm 0 10mm;
+      font-size: 22pt;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .cover-type {
+      margin: 0 0 14mm;
+      font-size: 18pt;
+      font-weight: 400;
+    }
+
+    .cover-title {
+      margin: 0 0 18mm;
+      font-size: 36pt;
+      line-height: 44pt;
+      font-weight: 700;
+    }
+
+    .cover-subtitle {
+      margin: 0 0 18mm;
+      font-size: 18pt;
+      line-height: 28pt;
+      font-weight: 700;
+    }
+
+    .cover-student-no {
+      margin: 0 0 14mm;
+      font-size: 16pt;
+      font-weight: 700;
+    }
+
+    .cover-info {
+      width: 120mm;
+      margin-top: 4mm;
+      text-align: left;
+      font-size: 15pt;
+      line-height: 30pt;
+    }
+
+    .cover-row {
+      display: grid;
+      grid-template-columns: 36mm 1fr;
+      column-gap: 8mm;
+      align-items: end;
+    }
+
+    .cover-value {
+      min-height: 9mm;
+      border-bottom: 1px solid #111;
+      text-align: center;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      color: #111;
+      font-family: var(--title-font);
+      font-weight: 700;
+      line-height: var(--line-height);
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 18pt 0 12pt;
+      text-align: center;
+      font-size: 15pt;
+    }
+
+    h2 {
+      margin: 12pt 0 6pt;
+      font-size: 14pt;
+    }
+
+    h3 {
+      margin: 10pt 0 4pt;
+      font-size: 12pt;
+    }
+
+    p {
+      margin: 0 0 6pt;
+      text-align: justify;
+      text-indent: 2em;
+    }
+
+    .no-indent {
+      text-indent: 0;
+    }
+
+    .center {
+      text-align: center;
+      text-indent: 0;
+    }
+
+    .abstract-title,
+    .toc-title,
+    .section-title {
+      margin: 0 0 14pt;
+      text-align: center;
+      font-family: var(--title-font);
+      font-size: 15pt;
+      font-weight: 700;
+    }
+
+    .keywords {
+      margin-top: 10pt;
+      text-indent: 0;
+      font-weight: 700;
+    }
+
+    .keywords span {
+      font-weight: 400;
+    }
+
+    .toc {
+      margin-top: 8pt;
+    }
+
+    .toc-line {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 6pt;
+      min-height: 20pt;
+      align-items: baseline;
+      font-family: var(--body-font);
+      font-size: 12pt;
+    }
+
+    .toc-line.level-2 {
+      padding-left: 2em;
+    }
+
+    .toc-line.level-3 {
+      padding-left: 4em;
+      font-size: 11pt;
+    }
+
+    .toc-dot {
+      border-bottom: 1px dotted #777;
+      transform: translateY(-4pt);
+    }
+
+    .toc-page::after {
+      content: attr(data-page);
+    }
+
+    table {
+      width: 100%;
+      margin: 8pt 0 12pt;
+      border-collapse: collapse;
+      font-family: var(--body-font);
+      font-size: 9pt;
+      line-height: 15pt;
+    }
+
+    caption {
+      caption-side: top;
+      margin-bottom: 4pt;
+      text-align: center;
+      font-family: var(--title-font);
+      font-size: 10.5pt;
+      font-weight: 700;
+    }
+
+    thead tr {
+      border-top: 1.5px solid var(--border);
+      border-bottom: 0.75px solid var(--border);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    th,
+    td {
+      padding: 4pt 5pt;
+      text-align: left;
+      vertical-align: top;
+      border-left: none;
+      border-right: none;
+    }
+
+    th {
+      font-family: var(--title-font);
+      font-weight: 700;
+    }
+
+    .figure {
+      margin: 10pt 0 12pt;
+      text-align: center;
+      break-inside: avoid;
+    }
+
+    .figure-title {
+      margin-top: 4pt;
+      text-align: center;
+      text-indent: 0;
+      font-family: var(--title-font);
+      font-size: 10.5pt;
+      line-height: 16pt;
+    }
+
+    .figure-box {
+      margin: 0 auto;
+      padding: 8pt;
+      border: 1px solid #9aa4b2;
+      background: #fbfcfe;
+      font-family: var(--body-font);
+      font-size: 9pt;
+      line-height: 14pt;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6pt;
+    }
+
+    .arch-card {
+      min-height: 54pt;
+      padding: 6pt;
+      border: 1px solid #c6ccd6;
+      background: #fff;
+    }
+
+    .arch-card strong {
+      display: block;
+      margin-bottom: 2pt;
+      font-family: var(--title-font);
+    }
+
+    .arrow {
+      padding: 4pt 0;
+      color: #4b5563;
+      font-family: var(--title-font);
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5pt;
+    }
+
+    .flow span {
+      display: inline-flex;
+      min-width: 34mm;
+      min-height: 12mm;
+      padding: 4pt 6pt;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #9aa4b2;
+      background: #fff;
+    }
+
+    .flow i {
+      display: inline-flex;
+      align-items: center;
+      color: #5f6b7a;
+      font-style: normal;
+    }
+
+    .er-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6pt;
+    }
+
+    .entity {
+      padding: 5pt;
+      border: 1px solid #9aa4b2;
+      background: #fff;
+      text-align: left;
+    }
+
+    .entity strong {
+      display: block;
+      margin-bottom: 2pt;
+      text-align: center;
+      font-family: var(--title-font);
+    }
+
+    .formula {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      margin: 8pt 0;
+      font-family: "Times New Roman", var(--body-font);
+      font-size: 12pt;
+      line-height: 20pt;
+    }
+
+    .formula .math {
+      text-align: center;
+    }
+
+    pre {
+      margin: 8pt 0 12pt;
+      padding: 8pt;
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 9pt;
+      line-height: 14pt;
+      white-space: pre-wrap;
+    }
+
+    sup {
+      font-size: 8pt;
+    }
+
+    .note-list p,
+    .references p,
+    .appendix p,
+    .self-check p {
+      text-indent: 0;
+    }
+
+    .seal {
+      min-height: 240mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-family: var(--cover-font);
+      font-size: 14pt;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .paper {
+        width: auto;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      a {
+        color: #111;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+<main class="paper">
+  <section class="cover page-break" id="cover">
+    <div class="school-name">湖南理工学院</div>
+    <div class="cover-type">毕业论文（设计）</div>
+    <div class="cover-title">毕业论文（设计）</div>
+    <div class="cover-subtitle">校园二手物品分享及交易系统的设计与实现</div>
+    <div class="cover-student-no">学号：<span>[需作者核实]</span></div>
+    <div class="cover-info">
+      <div class="cover-row"><div>学生姓名</div><div class="cover-value">[需作者核实]</div></div>
+      <div class="cover-row"><div>专业班级</div><div class="cover-value">[需作者核实]</div></div>
+      <div class="cover-row"><div>学院</div><div class="cover-value">信息科学与工程学院</div></div>
+      <div class="cover-row"><div>指导教师</div><div class="cover-value">[需作者核实]</div></div>
+      <div class="cover-row"><div>职称</div><div class="cover-value">[需作者核实]</div></div>
+      <div class="cover-row"><div>完成时间</div><div class="cover-value">2026年5月[需作者核实]</div></div>
+    </div>
+  </section>
+
+  <section class="page-break" id="zh-abstract">
+    <div class="abstract-title">摘 要</div>
+    <p>随着高校学生学习和生活用品更新频率提高，教材图书、数码配件、宿舍用品、运动器材等闲置物品在校园内部具有较高的再流通价值。传统依赖微信群、QQ群、朋友圈或线下转让的二手交易方式存在信息分散、检索效率低、交易状态不清晰、平台监管不足等问题。针对上述问题，本论文以“校园二手物品分享及交易系统”为研究对象，围绕校园二手交易场景设计并实现一个前后端分离的轻量级交易平台。系统后端采用 Java 17、Spring Boot、Spring Security、JWT（JSON Web Token，JSON Web令牌）、MyBatis、MySQL、Redis、Druid 等技术，前端采用 Vue 2、Element UI、Vue Router、Vuex、Axios 和 ECharts 等技术，并接入支付宝开放平台沙箱能力完成模拟支付闭环。系统实现了用户注册登录、商品分类、商品发布、后台审核、商品浏览搜索、收藏、在线咨询、订单创建、支付宝沙箱支付、支付回调处理、订单管理、支付流水和数据统计等功能。论文从需求分析、总体设计、数据库设计、接口设计、关键业务实现和系统测试方案等方面展开论述。系统实现结果表明，该方案能够满足毕业设计场景下校园二手物品发布、交易和后台管理的基本需求，并为后续扩展移动端、信用评价和消息通知等功能提供了基础。</p>
+    <p class="keywords">关键词：<span>校园二手交易；Spring Boot；Vue；MySQL；支付宝沙箱支付</span></p>
+  </section>
+
+  <section class="page-break" id="en-abstract">
+    <div class="abstract-title">Abstract</div>
+    <p class="no-indent">With the frequent replacement of learning and daily-use items among college students, idle goods such as textbooks, digital accessories, dormitory supplies, and sports equipment have practical reuse value on campus. Traditional second-hand trading methods that rely on WeChat groups, QQ groups, social posts, or offline transfer often suffer from scattered information, low retrieval efficiency, unclear transaction status, and insufficient platform supervision. To address these issues, this thesis designs and implements a lightweight campus second-hand goods sharing and trading system based on a front-end and back-end separation architecture. The back end uses Java 17, Spring Boot, Spring Security, JWT (JSON Web Token), MyBatis, MySQL, Redis, and Druid. The front end uses Vue 2, Element UI, Vue Router, Vuex, Axios, and ECharts. The system also integrates the Alipay sandbox environment to support a simulated payment workflow. The implemented functions include user registration and login, category management, goods publishing, administrative review, goods browsing and search, favorites, online consultation, order creation, Alipay sandbox payment, payment callback processing, order management, payment records, and dashboard statistics. This thesis discusses the system from the perspectives of requirement analysis, architecture design, database design, interface design, key business implementation, and testing plan. The implementation shows that the system can meet the basic needs of campus second-hand goods publishing, trading, and administrative management in a graduation design scenario, and it provides a foundation for future extensions such as mobile clients, credit evaluation, and message notifications.</p>
+    <p class="keywords">Keywords: <span>campus second-hand trading; Spring Boot; Vue; MySQL; Alipay sandbox payment</span></p>
+  </section>
+
+  <section class="page-break" id="toc">
+    <div class="toc-title">目 录</div>
+    <div class="toc">
+      <div class="toc-line"><span>第一章 绪论</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>1.1 研究背景</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>1.2 研究意义</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>1.3 国内外研究现状</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>1.4 主要研究内容</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>1.5 论文组织结构</span><span class="toc-dot"></span><span class="toc-page" data-target="ch1-5" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第二章 相关技术介绍</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.1 系统开发技术概述</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.2 前端技术</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.3 后端技术</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.4 数据库技术</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.5 系统安全与接口技术</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>2.6 本章小结</span><span class="toc-dot"></span><span class="toc-page" data-target="ch2-6" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第三章 系统需求分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.1 可行性分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.2 用户角色分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.3 功能需求分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.4 非功能需求分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.5 业务流程分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>3.6 本章小结</span><span class="toc-dot"></span><span class="toc-page" data-target="ch3-6" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第四章 系统总体设计</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.1 系统设计原则</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.2 系统总体架构</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.3 功能模块设计</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.4 数据库设计</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.5 接口设计</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>4.6 本章小结</span><span class="toc-dot"></span><span class="toc-page" data-target="ch4-6" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第五章 系统详细设计与实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.1 用户登录与权限模块实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.2 商品业务模块实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.3 订单与支付模块实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.4 在线咨询与收藏模块实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.5 数据统计模块实现</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.6 关键代码与实现逻辑说明</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-6" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>5.7 本章小结</span><span class="toc-dot"></span><span class="toc-page" data-target="ch5-7" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第六章 系统测试</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.1 测试环境</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-1" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.2 测试方法</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-2" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.3 功能测试</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-3" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.4 性能与兼容性测试</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-4" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.5 测试结果分析</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-5" data-page="[自动]"></span></div>
+      <div class="toc-line level-2"><span>6.6 本章小结</span><span class="toc-dot"></span><span class="toc-page" data-target="ch6-6" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>第七章 总结与展望</span><span class="toc-dot"></span><span class="toc-page" data-target="ch7" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>注释</span><span class="toc-dot"></span><span class="toc-page" data-target="notes" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>参考文献</span><span class="toc-dot"></span><span class="toc-page" data-target="references" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>致谢</span><span class="toc-dot"></span><span class="toc-page" data-target="thanks" data-page="[自动]"></span></div>
+      <div class="toc-line"><span>附录</span><span class="toc-dot"></span><span class="toc-page" data-target="appendix" data-page="[自动]"></span></div>
+    </div>
+  </section>
+
+  <section id="ch1">
+    <h1>第一章 绪论</h1>
+    <h2 id="ch1-1">1.1 研究背景</h2>
+    <p>高校学生群体具有学习用品、生活用品和数码产品更新频率较高的特点，教材资料、电脑配件、耳机音箱、宿舍用品、运动器材等物品在使用周期结束后仍具有一定使用价值。校园内部用户地域集中、交易半径短、线下交付便利，天然适合二手物品共享和再流通。现有校园二手交易常依赖社交群、朋友圈或线下告示，虽然发布门槛较低，但信息分布零散，商品检索依赖人工翻找，交易状态难以及时同步，且缺少统一的商品审核和订单管理机制。</p>
+    <p>本课题来源于“校园二手物品分享及交易系统需求文档”及当前项目代码库<sup>[1]</sup>。项目以校园二手交易为业务场景，采用前后端分离模式构建平台，将商品发布、商品审核、分类浏览、关键词搜索、收藏、在线咨询、下单、支付宝沙箱支付、订单管理、支付流水和后台统计等功能纳入统一系统。该系统不追求大型综合电商平台的复杂营销、推荐和物流能力，而是聚焦毕业设计要求下可演示、可验证、结构清晰的交易闭环。</p>
+
+    <h2 id="ch1-2">1.2 研究意义</h2>
+    <p>从应用价值看，校园二手交易系统能够提升闲置物品流通效率，降低学生获取学习和生活用品的成本，并减少闲置物品浪费。从工程实践看，该系统覆盖用户认证、权限控制、数据库建模、文件上传、分页查询、状态流转、第三方支付沙箱接入和前后端交互等典型信息系统开发内容，能够较好体现软件工程专业毕业设计的综合实践能力。</p>
+    <p>从可维护性角度看，系统沿用分层架构组织后端代码，将控制器、服务、数据访问和领域对象进行职责划分；前端按照页面、接口封装、路由、状态管理和公共工具进行模块化组织。该设计符合 KISS、YAGNI、SOLID 和 DRY 等工程原则：系统只实现校园交易场景中当前必要的功能，避免过度设计；通过角色权限和业务状态常量统一管理核心规则；通过公共请求封装、分页机制和 MyBatis 映射减少重复代码。</p>
+
+    <h2 id="ch1-3">1.3 国内外研究现状</h2>
+    <p>二手交易平台在国内外已有较成熟的商业形态。面向社会用户的大型平台通常关注信用评价、推荐算法、支付担保、物流履约和售后服务等复杂能力。相比之下，校园场景具有用户群体集中、交易地域有限、商品单价相对较低、线下交付比例较高等特点。因此，面向校园的二手系统更需要关注商品信息规范化、用户操作便利性、交易状态可追踪以及后台管理可控性。</p>
+    <p>在软件技术方面，前后端分离架构已成为管理系统和业务平台开发的常见方案。Spring Boot 能够通过自动配置和约定优先降低后端项目搭建复杂度<sup>[2]</sup>，Spring Security 可提供认证、授权和常见攻击防护能力<sup>[3]</sup>，MyBatis 与 Spring 集成后能够将 SQL 映射与事务管理纳入统一框架<sup>[4]</sup>，MySQL 可承担业务数据的关系型存储<sup>[5]</sup>。前端方面，Vue 2 以组件化方式组织界面逻辑<sup>[6]</sup>，Vue Router 支持单页应用路由映射<sup>[7]</sup>，Vuex 提供集中式状态管理<sup>[8]</sup>，Axios 负责浏览器端 HTTP 请求和响应拦截<sup>[9]</sup>。这些技术为校园二手交易系统提供了较成熟的工程基础。</p>
+
+    <h2 id="ch1-4">1.4 主要研究内容</h2>
+    <p>本论文主要研究内容包括以下几个方面。第一，分析校园二手交易业务流程，明确游客、普通用户和管理员的权限边界，形成系统功能需求和非功能需求。第二，基于当前代码库梳理系统技术栈，说明 Java 17、Spring Boot、Spring Security、JWT、MyBatis、MySQL、Redis、Vue 2、Element UI、Axios、ECharts、WebSocket 和支付宝沙箱支付在系统中的作用。第三，完成系统总体架构、功能模块、数据库表结构、核心接口和业务流程设计。第四，围绕商品发布审核、商品搜索、订单创建、支付回调、在线咨询和统计看板等核心业务说明实现逻辑。第五，设计系统测试用例和验证方案，并对实际测试数据缺失的部分标注“[需作者核实]”。</p>
+
+    <h2 id="ch1-5">1.5 论文组织结构</h2>
+    <p>论文共分为七章。第一章为绪论，介绍研究背景、意义、现状和主要内容。第二章介绍系统相关技术。第三章进行需求分析。第四章给出系统总体设计，包括架构、功能模块、数据库和接口设计。第五章说明系统详细设计与实现。第六章设计系统测试方案并给出需核实的测试结果记录格式。第七章总结系统成果、存在不足和后续展望。</p>
+  </section>
+
+  <section id="ch2">
+    <h1>第二章 相关技术介绍</h1>
+    <h2 id="ch2-1">2.1 系统开发技术概述</h2>
+    <p>当前系统采用前后端分离架构。后端为 Maven 多模块项目，包含 `ershou-admin`、`ershou-framework`、`ershou-system`、`ershou-quartz`、`ershou-generator` 和 `ershou-common` 等模块；前端位于 `ershou-ui` 目录，基于 Vue 2 和 Element UI 构建。项目总体技术选型见表2.1。</p>
+    <table>
+      <caption>表2.1 系统主要技术栈</caption>
+      <thead><tr><th>层次</th><th>技术或组件</th><th>版本或来源</th><th>在系统中的作用</th></tr></thead>
+      <tbody>
+        <tr><td>后端语言</td><td>Java</td><td>17</td><td>业务服务开发和后端运行环境</td></tr>
+        <tr><td>后端框架</td><td>Spring Boot</td><td>3.5.11</td><td>Web 服务、自动配置和依赖管理</td></tr>
+        <tr><td>安全框架</td><td>Spring Security、JWT、Redis</td><td>项目配置</td><td>认证、鉴权、令牌缓存和会话续期</td></tr>
+        <tr><td>持久层</td><td>MyBatis、PageHelper</td><td>3.0.5、2.1.1</td><td>SQL 映射、分页查询和数据访问</td></tr>
+        <tr><td>数据库</td><td>MySQL、Druid</td><td>MySQL 数据源、Druid 1.2.28</td><td>关系型数据存储、连接池和 SQL 监控</td></tr>
+        <tr><td>前端框架</td><td>Vue、Vue Router、Vuex</td><td>2.6.12、3.4.9、3.6.0</td><td>页面组件、路由和状态管理</td></tr>
+        <tr><td>界面组件</td><td>Element UI、ECharts</td><td>2.15.14、5.4.0</td><td>后台与前台交互组件、统计图表展示</td></tr>
+        <tr><td>外部能力</td><td>支付宝开放平台沙箱</td><td>沙箱配置</td><td>模拟电脑网站支付和回调验证</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch2-2">2.2 前端技术</h2>
+    <p>Vue 是用于构建用户界面的渐进式 JavaScript 框架，Vue 2 的核心库关注视图层，并可结合现代工具链构建单页应用<sup>[6]</sup>。本系统前端使用 Vue 2.6.12，按照页面视图、接口封装、公共组件、路由和状态管理进行组织。`src/views/front` 目录包含前台首页、商品详情、发布商品、我的发布、收藏、订单、消息和支付返回页面；`src/views/ershou` 目录用于后台商品、订单、支付流水和统计页面。</p>
+    <p>Vue Router 3 用于管理前端路由，支持 `history` 模式、嵌套路由和路由守卫<sup>[7]</sup>。系统通过 `/front/home`、`/front/detail/:id`、`/front/publish`、`/front/orders`、`/front/chat` 等路由组织前台用户端，并保留后台管理端动态菜单。Vuex 3 用于保存登录用户、角色、权限和路由等状态<sup>[8]</sup>。Axios 用于封装 HTTP 请求，并在请求拦截器中统一携带 `Authorization: Bearer <token>` 请求头，在响应拦截器中统一处理 401、500 和业务错误码<sup>[9]</sup>。</p>
+    <p>Element UI 是面向 Vue 2 的组件库<sup>[10]</sup>，系统使用其表单、表格、按钮、标签、分页、对话框、树形选择等组件提升页面开发效率。ECharts 是 Web 数据可视化库<sup>[11]</sup>，系统在后台数据统计页面中绘制商品趋势、订单趋势、支付转化、订单状态分布和分类商品分布等图表。</p>
+
+    <h2 id="ch2-3">2.3 后端技术</h2>
+    <p>Spring Boot 通过自动配置、嵌入式 Web 容器和统一依赖管理简化了后端应用构建<sup>[2]</sup>。本系统后端入口位于 `ErShouApplication`，服务端口配置为 28080，业务控制器集中在 `com.ershou.web.controller.ershou` 包下。后端按 Controller、Service、Mapper 和 Domain 分层组织，控制器负责请求接收与权限声明，Service 负责业务规则和事务控制，Mapper 负责 SQL 映射和数据访问，Domain 用于承载业务实体。</p>
+    <p>Spring Security 是 Spring 体系中常用的安全框架，可提供认证、授权和常见攻击防护能力<sup>[3]</sup>。本系统采用无状态令牌认证方式，登录成功后由 `TokenService` 创建 JWT，令牌标识保存在 Redis 中；`JwtAuthenticationTokenFilter` 从请求头读取令牌并恢复登录用户信息；`@PreAuthorize` 注解用于对后台权限和前台普通用户角色进行方法级控制。密码编码器采用 `BCryptPasswordEncoder`。</p>
+    <p>MyBatis 与 Spring 集成后能够在 Mapper 接口和 XML 映射文件之间建立 SQL 调用关系，并参与 Spring 事务管理<sup>[4]</sup>。系统使用 MyBatis XML 维护复杂查询，如商品列表关联分类和卖家信息、订单列表关联商品和买卖双方信息、统计看板聚合查询等。PageHelper 用于列表分页，避免一次性加载过多数据。</p>
+
+    <h2 id="ch2-4">2.4 数据库技术</h2>
+    <p>MySQL 是系统的关系型数据库，适合保存用户、角色、菜单、商品、订单、支付流水、收藏和聊天消息等结构化数据。MySQL 8.0 参考手册对数据类型、索引、事务和安全等内容提供了完整说明<sup>[5]</sup>。系统业务表采用 InnoDB 存储引擎，通过主键、唯一索引和普通索引提升查询效率。例如 `es_favorite` 表设置 `uk_user_goods` 唯一索引防止重复收藏，`es_order` 表设置 `uk_order_no` 唯一索引确保订单号唯一，`es_goods` 表针对分类、审核状态、售卖状态和删除标记建立联合索引。</p>
+    <p>Druid 连接池用于数据库连接管理和 SQL 监控。Druid 官方资料说明其可与 Spring Boot 进行集成，并提供连接池配置和监控能力<sup>[12]</sup>。系统在 `application-druid.yml` 中配置主库连接、连接池初始化数量、最大连接数、慢 SQL 记录和 Druid 监控入口。</p>
+
+    <h2 id="ch2-5">2.5 系统安全与接口技术</h2>
+    <p>系统接口以 REST 风格为主，商品、分类、收藏、订单、支付、支付流水、在线咨询和统计模块均提供独立控制器。接口安全主要包括四个方面：第一，通过 Spring Security 和 JWT 实现身份认证；第二，通过 `@PreAuthorize` 区分普通用户角色和后台管理权限；第三，通过 XSS（Cross Site Scripting，跨站脚本攻击）过滤器和重复提交拦截器降低常见表单风险；第四，通过支付宝回调验签确认支付通知来源。支付宝开放平台支持中心提供了沙箱、签名和验签等开发资料入口<sup>[13]</sup>。JWT 标准定义了以紧凑形式在双方之间传递声明的机制<sup>[14]</sup>，WebSocket 协议支持浏览器与服务器之间的双向通信<sup>[15]</sup>，系统在线咨询模块使用 WebSocket 保持实时消息推送能力。</p>
+
+    <h2 id="ch2-6">2.6 本章小结</h2>
+    <p>本章介绍了系统所采用的前端、后端、数据库、安全和接口技术。技术选型围绕校园二手交易系统的实际需要展开，既能支撑商品、订单、支付和消息等业务功能，也符合毕业设计系统在工程实践、可维护性和可演示性方面的要求。</p>
+  </section>
+
+  <section id="ch3">
+    <h1>第三章 系统需求分析</h1>
+    <h2 id="ch3-1">3.1 可行性分析</h2>
+    <p>技术可行性方面，当前项目已经具备 Spring Boot 后端、Vue 前端、MySQL 数据库和支付宝沙箱支付基础配置。系统依赖均来自成熟开源框架或官方平台，开发工具链清晰，后端 Maven 多模块和前端 Vue CLI 构建方式均可满足毕业设计开发要求。</p>
+    <p>经济可行性方面，系统采用开源框架和本地数据库环境，开发和演示成本较低。支付宝支付使用沙箱环境完成模拟支付，不接入真实生产支付，因此适合教学和毕业设计场景。正式部署到公网或接入真实支付时，服务器、域名、备案和支付商户资质成本需另行评估。</p>
+    <p>操作可行性方面，系统面向校园用户，前台页面提供商品浏览、搜索、发布、收藏、订单和消息入口；后台页面保留用户、菜单、角色、公告、商品审核、订单和统计等管理能力。用户操作流程与常见电商平台相近，学习成本较低。</p>
+    <p>安全可行性方面，系统已具备令牌认证、角色权限、接口鉴权、密码加密、重复提交拦截和支付回调验签等基础安全措施。需要注意的是，当前配置文件中涉及支付宝沙箱密钥和数据库连接信息，正式提交或生产部署前应迁移至本地私有配置或环境变量，并进行密钥轮换，[需作者核实]。</p>
+
+    <h2 id="ch3-2">3.2 用户角色分析</h2>
+    <table>
+      <caption>表3.1 用户角色与权限边界</caption>
+      <thead><tr><th>角色</th><th>主要场景</th><th>权限边界</th></tr></thead>
+      <tbody>
+        <tr><td>游客</td><td>浏览首页商品、查看商品详情、查看公开分类</td><td>不能发布商品、收藏商品、下单、支付或进入后台</td></tr>
+        <tr><td>普通用户</td><td>发布闲置商品、收藏商品、联系卖家、创建订单、支付订单、查看买卖订单</td><td>只能操作自己的商品、收藏、会话和订单，不能访问后台管理接口</td></tr>
+        <tr><td>管理员</td><td>维护分类、审核商品、管理商品、查看订单和支付流水、查看数据统计</td><td>通过后台菜单和权限标识进行授权，不能绕过业务规则修改交易中或已售商品</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch3-3">3.3 功能需求分析</h2>
+    <p>根据需求文档和当前代码库，系统功能需求可划分为前台用户端、后台管理端和公共支撑能力三类。前台用户端面向校园普通用户，主要完成商品发现和交易闭环；后台管理端面向管理员，主要完成内容审核、数据维护和运营统计；公共支撑能力包括登录鉴权、文件上传、分页查询、异常处理、支付验签和 WebSocket 消息推送。</p>
+    <table>
+      <caption>表3.2 系统功能需求表</caption>
+      <thead><tr><th>模块</th><th>主要功能</th><th>实现依据</th></tr></thead>
+      <tbody>
+        <tr><td>用户认证</td><td>注册、登录、退出、令牌校验、角色区分</td><td>系统登录接口、Spring Security、JWT、Redis</td></tr>
+        <tr><td>商品分类</td><td>公开分类树、后台新增、修改、删除、启停用</td><td>`ErshouCategoryController`、`es_category`</td></tr>
+        <tr><td>商品管理</td><td>发布、编辑、我的发布、下架、后台列表、审核通过、审核驳回、强制下架</td><td>`ErshouGoodsController`、`es_goods`</td></tr>
+        <tr><td>商品浏览</td><td>公开商品列表、分类筛选、关键词搜索、商品详情、收藏状态展示</td><td>`/ershou/goods/public/list`、`/public/{goodsId}`</td></tr>
+        <tr><td>收藏管理</td><td>收藏、取消收藏、判断收藏状态、我的收藏</td><td>`ErshouFavoriteController`、`es_favorite`</td></tr>
+        <tr><td>在线咨询</td><td>创建会话、会话列表、消息列表、发送消息、已读标记、WebSocket 推送</td><td>`ErshouChatController`、`es_chat_session`、`es_chat_message`</td></tr>
+        <tr><td>订单管理</td><td>创建订单、买家订单、卖家订单、订单详情、取消订单、确认完成、后台订单列表</td><td>`ErshouOrderController`、`es_order`</td></tr>
+        <tr><td>支付管理</td><td>发起支付宝页面支付、同步返回确认、异步通知验签、支付流水查询</td><td>`ErshouPayController`、`AlipayTradeService`、`es_pay_record`</td></tr>
+        <tr><td>数据统计</td><td>用户总数、商品总数、待审核商品、订单状态、支付转化、趋势图表</td><td>`ErshouStatsController`、`ErshouStatsMapper.xml`、ECharts</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch3-4">3.4 非功能需求分析</h2>
+    <p>性能方面，系统应支持校园场景下普通并发访问，商品列表、订单列表和后台管理列表应使用分页查询，图片资源应限制上传大小，避免影响页面加载。安全方面，系统应确保未登录用户不能执行交易操作，普通用户不能访问后台接口，订单金额以服务端商品价格为准，支付回调必须进行签名校验，已取消或已完成订单不能再次发起支付。</p>
+    <p>易用性方面，前台页面应提供清晰的商品浏览、搜索、发布、收藏、订单和消息入口，商品状态、审核状态、订单状态和支付状态应以标签或按钮状态直接呈现。可维护性方面，后端应保持分层结构，核心业务规则集中在 Service 层，状态码使用常量统一管理；前端应按模块组织页面和接口封装，避免在页面组件中散落重复请求逻辑。</p>
+
+    <h2 id="ch3-5">3.5 业务流程分析</h2>
+    <p>商品发布流程体现了普通用户与管理员之间的协作关系。用户提交商品后，商品状态为待审核且下架，管理员审核通过后商品才进入在售状态并在前台展示，流程见图3.1。</p>
+    <div class="figure">
+      <div class="figure-box">
+        <div class="flow">
+          <span>用户登录</span><i>→</i><span>填写商品信息</span><i>→</i><span>提交商品</span><i>→</i><span>待审核</span><i>→</i><span>管理员审核</span><i>→</i><span>前台展示或驳回</span>
+        </div>
+      </div>
+      <p class="figure-title">图3.1 商品发布与审核流程图</p>
+    </div>
+    <p>交易支付流程是系统核心闭环。用户进入商品详情后创建订单，系统校验商品可售状态并锁定商品，订单进入待支付状态；用户发起支付宝沙箱支付后，后端生成支付表单并由支付宝返回或通知支付结果；验签成功后，系统更新订单和商品状态，流程见图3.2。</p>
+    <div class="figure">
+      <div class="figure-box">
+        <div class="flow">
+          <span>浏览商品</span><i>→</i><span>创建订单</span><i>→</i><span>锁定商品</span><i>→</i><span>发起沙箱支付</span><i>→</i><span>验签回调</span><i>→</i><span>交易中</span><i>→</i><span>确认完成</span>
+        </div>
+      </div>
+      <p class="figure-title">图3.2 订单支付业务流程图</p>
+    </div>
+
+    <h2 id="ch3-6">3.6 本章小结</h2>
+    <p>本章从可行性、角色、功能、非功能和业务流程角度分析了校园二手交易系统需求。需求分析表明，系统核心任务是围绕商品信息、交易订单和支付状态建立可追踪、可管理的业务闭环。</p>
+  </section>
+
+  <section id="ch4">
+    <h1>第四章 系统总体设计</h1>
+    <h2 id="ch4-1">4.1 系统设计原则</h2>
+    <p>系统设计遵循 KISS、YAGNI、SOLID 和 DRY 原则。KISS 体现在系统仅围绕校园二手交易基础流程展开，不引入复杂营销、物流和推荐算法；YAGNI 体现在仅接入支付宝沙箱支付以满足毕业设计验证，不扩展真实生产支付、跨校运营和复杂信用模型；SOLID 体现在后端按控制器、服务、数据访问和领域对象分层，各层职责明确；DRY 体现在权限、状态、分页、请求封装和异常处理尽量复用公共组件或常量。</p>
+
+    <h2 id="ch4-2">4.2 系统总体架构</h2>
+    <p>系统采用浏览器端、前端应用、后端服务、数据存储和第三方支付平台协同的架构。前端通过 Axios 调用后端 REST 接口，登录后携带 JWT；后端通过 Spring Security 完成认证和授权，通过 Service 层执行业务规则，通过 MyBatis 操作 MySQL；Redis 用于登录令牌缓存；支付宝沙箱用于模拟支付，系统通过同步返回和异步通知处理支付结果。总体架构见图4.1。</p>
+    <div class="figure">
+      <div class="figure-box">
+        <div class="arch-grid">
+          <div class="arch-card"><strong>浏览器端</strong>前台用户端、后台管理端、WebSocket 客户端</div>
+          <div class="arch-card"><strong>Vue 前端</strong>Vue Router、Vuex、Axios、Element UI、ECharts</div>
+          <div class="arch-card"><strong>Spring Boot 后端</strong>Controller、Service、Mapper、Security、WebSocket</div>
+          <div class="arch-card"><strong>数据存储</strong>MySQL 业务表、系统表、Druid 连接池</div>
+          <div class="arch-card"><strong>缓存与会话</strong>Redis 登录令牌缓存、权限信息缓存</div>
+          <div class="arch-card"><strong>第三方能力</strong>支付宝沙箱网关、RSA2 签名验签</div>
+        </div>
+      </div>
+      <p class="figure-title">图4.1 系统总体架构图</p>
+    </div>
+
+    <h2 id="ch4-3">4.3 功能模块设计</h2>
+    <p>系统功能模块划分见表4.1。模块设计将前台交易流程和后台管理流程分离，既保证普通用户操作路径简洁，也保证管理员能够集中维护平台内容。</p>
+    <table>
+      <caption>表4.1 系统功能模块划分</caption>
+      <thead><tr><th>一级模块</th><th>二级模块</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>前台用户端</td><td>首页、商品详情、发布商品、我的发布、收藏、订单、消息、支付返回</td><td>面向普通用户完成商品浏览、发布、沟通、下单和支付</td></tr>
+        <tr><td>后台管理端</td><td>商品分类、商品管理、商品审核、订单管理、支付流水、数据统计</td><td>面向管理员完成内容维护、审核和运营统计</td></tr>
+        <tr><td>基础管理</td><td>用户、角色、菜单、部门、字典、公告、日志、参数</td><td>沿用基础权限管理系统能力支撑后台管理</td></tr>
+        <tr><td>公共支撑</td><td>认证鉴权、文件上传、分页、WebSocket、支付验签、异常处理</td><td>为业务模块提供通用能力</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch4-4">4.4 数据库设计</h2>
+    <p>系统数据库包括基础系统表和校园二手业务表。基础系统表主要沿用权限管理框架，包括用户、角色、菜单、部门、字典、公告、日志、参数等；业务表包括商品分类、商品、收藏、订单、支付流水、商品咨询会话和商品咨询消息。核心业务实体关系见图4.2。</p>
+    <div class="figure">
+      <div class="figure-box">
+        <div class="er-grid">
+          <div class="entity"><strong>sys_user</strong>user_id<br>user_name<br>nick_name<br>status</div>
+          <div class="entity"><strong>es_goods</strong>goods_id<br>category_id<br>seller_user_id<br>audit_status<br>sale_status</div>
+          <div class="entity"><strong>es_category</strong>category_id<br>parent_id<br>category_name<br>status</div>
+          <div class="entity"><strong>es_order</strong>order_id<br>order_no<br>goods_id<br>buyer_id<br>seller_id</div>
+          <div class="entity"><strong>es_pay_record</strong>record_id<br>order_id<br>order_no<br>amount<br>trade_no</div>
+          <div class="entity"><strong>es_chat_session/message</strong>session_id<br>message_id<br>sender_id<br>receiver_id</div>
+        </div>
+      </div>
+      <p class="figure-title">图4.2 核心业务实体关系图</p>
+    </div>
+    <table>
+      <caption>表4.2 主要业务数据表设计</caption>
+      <thead><tr><th>表名</th><th>主键</th><th>关键字段</th><th>设计说明</th></tr></thead>
+      <tbody>
+        <tr><td>es_category</td><td>category_id</td><td>parent_id、ancestors、category_name、status、del_flag</td><td>保存商品分类树，支持后台维护和前台分类筛选</td></tr>
+        <tr><td>es_goods</td><td>goods_id</td><td>title、category_id、price、quality_tag、images、seller_user_id、audit_status、sale_status</td><td>保存商品信息、审核状态和售卖状态</td></tr>
+        <tr><td>es_favorite</td><td>favorite_id</td><td>user_id、goods_id、create_time</td><td>通过用户与商品唯一索引防止重复收藏</td></tr>
+        <tr><td>es_order</td><td>order_id</td><td>order_no、goods_id、buyer_id、seller_id、total_amount、order_status、pay_status</td><td>保存交易订单和状态流转信息</td></tr>
+        <tr><td>es_pay_record</td><td>record_id</td><td>order_id、order_no、amount、pay_channel、pay_status、trade_no</td><td>保存支付宝沙箱支付流水，便于追踪支付结果</td></tr>
+        <tr><td>es_chat_session</td><td>session_id</td><td>goods_id、buyer_id、seller_id、last_message_content、buyer_unread、seller_unread</td><td>保存买卖双方围绕商品建立的咨询会话</td></tr>
+        <tr><td>es_chat_message</td><td>message_id</td><td>session_id、goods_id、sender_id、receiver_id、content、read_flag</td><td>保存聊天消息和已读状态</td></tr>
+      </tbody>
+    </table>
+    <p>商品与订单状态是系统交易一致性的核心。商品审核状态包括待审、通过、驳回；商品售卖状态包括下架、在售、交易中、已售；订单状态包括待支付、交易中、已完成、已取消和已关闭；支付状态包括未支付和已支付。状态值由 `ErshouConstants` 统一定义，避免在业务代码中重复散落字符串。</p>
+
+    <h2 id="ch4-5">4.5 接口设计</h2>
+    <p>系统接口按照业务资源划分路径。公开接口使用 `@Anonymous` 标记，普通用户接口通过 `@PreAuthorize("@ss.hasRole('user')")` 限定，后台接口通过菜单权限标识控制。主要接口见表4.3。</p>
+    <table>
+      <caption>表4.3 主要接口设计表</caption>
+      <thead><tr><th>模块</th><th>接口路径</th><th>方法</th><th>权限</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>分类</td><td>/ershou/category/public/list</td><td>GET</td><td>匿名</td><td>获取前台可用分类树</td></tr>
+        <tr><td>商品</td><td>/ershou/goods/public/list</td><td>GET</td><td>匿名</td><td>分页获取已审核且在售商品</td></tr>
+        <tr><td>商品</td><td>/ershou/goods</td><td>POST</td><td>普通用户</td><td>发布商品，默认待审核</td></tr>
+        <tr><td>商品审核</td><td>/ershou/goods/audit/pass/{goodsId}</td><td>PUT</td><td>后台审核权限</td><td>审核通过并上架商品</td></tr>
+        <tr><td>收藏</td><td>/ershou/favorite/{goodsId}</td><td>POST/DELETE</td><td>普通用户</td><td>收藏或取消收藏商品</td></tr>
+        <tr><td>订单</td><td>/ershou/order/create/{goodsId}</td><td>POST</td><td>普通用户</td><td>创建订单并锁定商品</td></tr>
+        <tr><td>支付</td><td>/ershou/pay/alipay/page/{orderId}</td><td>GET</td><td>普通用户</td><td>生成支付宝沙箱支付表单</td></tr>
+        <tr><td>支付</td><td>/ershou/pay/alipay/notify</td><td>POST</td><td>匿名回调</td><td>接收支付宝异步通知并验签</td></tr>
+        <tr><td>咨询</td><td>/ershou/chat/message</td><td>POST</td><td>普通用户</td><td>发送商品咨询消息</td></tr>
+        <tr><td>统计</td><td>/ershou/stats/dashboard</td><td>GET</td><td>后台统计权限</td><td>获取统计看板数据</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch4-6">4.6 本章小结</h2>
+    <p>本章完成系统总体设计，明确了设计原则、架构分层、功能模块、数据库结构和接口边界。整体设计将交易主线与管理能力分离，同时通过统一状态、统一权限和统一数据访问方式提升系统可维护性。</p>
+  </section>
+
+  <section id="ch5">
+    <h1>第五章 系统详细设计与实现</h1>
+    <h2 id="ch5-1">5.1 用户登录与权限模块实现</h2>
+    <p>系统登录成功后，后端通过 `TokenService` 生成令牌，并将登录用户信息写入 Redis。前端在请求拦截器中读取本地令牌，并将其组装为 `Authorization: Bearer <token>` 请求头。后端 `JwtAuthenticationTokenFilter` 在每次请求时解析令牌，从 Redis 中恢复 `LoginUser`，并将用户权限写入 Spring Security 上下文。该流程避免了传统 Session 对服务端状态的强依赖，同时可通过 Redis 控制令牌有效期。</p>
+    <p>权限控制分为路由权限和接口权限。前端通过路由守卫判断用户是否登录，并根据角色跳转前台或后台首页；后台动态菜单根据用户权限生成。后端通过 `@PreAuthorize` 标记接口权限，如商品后台列表需要 `ershou:goods:list` 权限，普通用户发布商品需要 `user` 角色。该设计使前端体验控制和后端强制校验同时存在，降低越权风险。</p>
+
+    <h2 id="ch5-2">5.2 商品业务模块实现</h2>
+    <p>商品模块是系统最核心的业务模块之一。普通用户发布商品时，需要提交标题、分类、价格、成色、图片和描述等信息。`EsGoods` 实体通过 `@NotBlank`、`@NotNull`、`@DecimalMin` 和 `@Size` 等注解进行基本参数校验。Service 层在发布时先校验分类是否存在且启用，然后将商品审核状态设置为待审、售卖状态设置为下架、库存默认设置为 1。该设计符合校园二手单件商品交易特点，也避免未审核商品直接进入前台。</p>
+    <p>管理员审核商品时，审核通过会将 `audit_status` 设置为通过，并将 `sale_status` 设置为在售；审核驳回会写入驳回原因，并保持下架状态。普通用户编辑自己的商品后，商品重新进入待审核状态，避免已修改内容绕过审核。用户下架商品时，系统校验操作者必须是卖家，且交易中商品不能下架。后台强制下架同样不允许处理已售出商品。</p>
+    <p>商品列表查询通过 MyBatis 关联商品、分类和卖家信息。前台公开列表仅展示删除标记正常、审核通过且在售的商品，并支持分类筛选和关键词搜索；后台列表可按照标题、分类、审核状态、售卖状态和卖家进行筛选。当前登录用户访问前台商品列表时，系统会查询收藏表并填充 `favorited` 字段，以便前端显示收藏状态。</p>
+
+    <h2 id="ch5-3">5.3 订单与支付模块实现</h2>
+    <p>订单模块负责将浏览行为转换为交易记录。用户创建订单时，系统先使用 `selectEsGoodsByIdForUpdate` 查询商品并加锁，随后校验商品存在、不是本人商品、审核通过、处于在售状态且库存大于 0。若该商品已有待支付或交易中订单，则拒绝重复下单。订单创建成功后，系统生成以 `ES` 开头的订单号，设置订单状态为待支付、支付状态为未支付、支付截止时间为当前时间后 30 分钟，并将商品状态更新为交易中。</p>
+    <p>支付模块通过支付宝沙箱完成模拟支付闭环。用户在订单页点击“支付宝支付”后，前端调用 `/ershou/pay/alipay/page/{orderId}`，后端校验订单归属、订单状态、支付状态和商品状态，随后调用支付宝 SDK 生成页面支付表单。支付返回或异步通知到达系统后，系统调用 `rsaCheck` 进行签名校验，并从回调参数中提取订单号、第三方交易号和支付金额。Service 层再次校验订单金额与回调金额一致，避免以前端参数作为支付金额依据。若订单已支付或已存在相同交易号的支付流水，则按幂等处理返回成功。</p>
+    <div class="figure">
+      <div class="figure-box">
+        <div class="flow">
+          <span>待支付</span><i>→ 支付成功</i><span>交易中</span><i>→ 买家确认</i><span>已完成</span>
+          <span>待支付</span><i>→ 用户取消</i><span>已取消</span>
+          <span>待支付</span><i>→ 超时处理</i><span>已关闭[需作者核实]</span>
+        </div>
+      </div>
+      <p class="figure-title">图5.1 订单状态流转图</p>
+    </div>
+
+    <h2 id="ch5-4">5.4 在线咨询与收藏模块实现</h2>
+    <p>在线咨询模块围绕商品建立买卖双方会话。用户联系卖家时，系统校验商品存在、卖家存在且买家不是卖家本人；若同一商品、买家和卖家已存在会话，则直接返回原会话，否则创建新会话。发送消息时，系统校验当前用户必须是会话参与者，消息内容不能为空且不超过 1000 个字符，然后保存消息并更新会话最后消息、最后发送人和未读数。</p>
+    <p>WebSocket 客户端通过 `/ws/chat?token=...` 建立连接，握手阶段从 token 中恢复登录用户。前端定时发送 `ping` 心跳，后端返回 `pong`，当用户发送消息时，后端同时向发送方和接收方在线连接推送消息。该设计使咨询消息既能持久化到数据库，又能在在线场景下实时刷新。</p>
+    <p>收藏模块通过 `es_favorite` 表保存用户与商品关系。添加收藏前，系统校验商品存在且未删除；若收藏记录已存在，则直接返回成功。数据库层通过 `uk_user_goods` 唯一索引防止重复收藏，符合 DRY 原则下将约束前移到数据模型中的做法。</p>
+
+    <h2 id="ch5-5">5.5 数据统计模块实现</h2>
+    <p>后台数据统计模块用于向管理员展示平台基础运行情况。后端 `ErshouStatsMapper.xml` 通过 SQL 聚合查询用户总数、商品总数、待审核商品数、订单总数、待支付订单数、已完成订单数、支付成功订单数、分类总数和近期商品数量。系统还按商品状态、订单状态、一级分类和最近日期生成图表数据。前端 `ErshouStats` 页面使用 ECharts 绘制趋势折线图、支付转化饼图、订单状态柱状图和分类商品分布饼图。</p>
+    <p>统计模块不进行复杂数据挖掘或推荐分析，主要用于毕业设计展示和后台运营观察。该设计符合 YAGNI 原则：保留系统演示和管理所需的基础指标，不引入当前场景暂不需要的大数据分析能力。</p>
+
+    <h2 id="ch5-6">5.6 关键代码与实现逻辑说明</h2>
+    <p>订单创建逻辑的核心在于状态校验和商品锁定。关键逻辑可抽象为如下伪代码。</p>
+    <pre><code>function createOrder(goodsId, buyerId):
+    goods = selectGoodsForUpdate(goodsId)
+    if goods is null or goods.deleted:
+        throw "商品不存在"
+    if goods.sellerUserId == buyerId:
+        throw "不能购买自己的商品"
+    if goods.auditStatus != PASS or goods.saleStatus != ON:
+        throw "商品不可购买"
+    if exists active order for goods:
+        throw "该商品已有进行中的订单"
+    order = build pending-pay order
+    insert order
+    update goods saleStatus to TRADING
+    return order</code></pre>
+    <p>支付宝回调处理逻辑的核心在于验签、金额校验和幂等处理。关键逻辑可抽象为如下伪代码。</p>
+    <pre><code>function handleAlipayCallback(params):
+    if !rsaCheck(params):
+        return failure
+    orderNo = params.out_trade_no
+    tradeNo = params.trade_no
+    amount = params.total_amount
+    order = selectOrderByOrderNo(orderNo)
+    if order.paid:
+        return success
+    if order.totalAmount != amount:
+        throw "支付金额与订单不一致"
+    update order to TRADING and PAID
+    update goods to TRADING
+    insert pay record
+    return success</code></pre>
+    <p>在线咨询消息推送逻辑的核心在于参与者校验和双端推送。关键逻辑可抽象为如下伪代码。</p>
+    <pre><code>function sendMessage(userId, sessionId, content):
+    session = assertSessionParticipant(sessionId, userId)
+    if content is blank or length(content) &gt; 1000:
+        throw "消息内容不合法"
+    receiverId = session.buyerId == userId ? session.sellerId : session.buyerId
+    message = insert message
+    update session last message and unread count
+    push message to sender and receiver websocket sessions</code></pre>
+
+    <h2 id="ch5-7">5.7 本章小结</h2>
+    <p>本章围绕用户认证、商品、订单支付、在线咨询、收藏和数据统计等模块说明了详细实现。系统实现重点不在于堆砌功能，而在于围绕商品状态、订单状态和支付状态建立清晰、可维护的业务规则。</p>
+  </section>
+
+  <section id="ch6">
+    <h1>第六章 系统测试</h1>
+    <h2 id="ch6-1">6.1 测试环境</h2>
+    <p>系统测试应在前后端和数据库均能正常启动的环境中完成。根据当前项目配置，后端默认服务端口为 28080，MySQL 数据库名为 `ershou-vue`，Redis 默认连接 `localhost:6379`。具体硬件和浏览器环境需作者按实际测试设备补充，见表6.1。</p>
+    <table>
+      <caption>表6.1 测试环境表</caption>
+      <thead><tr><th>项目</th><th>配置</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>操作系统</td><td>[需作者核实]</td><td>填写实际测试系统，如 Windows 11 或 Linux</td></tr>
+        <tr><td>后端环境</td><td>JDK 17、Maven、Spring Boot 3.5.11</td><td>来源于项目 `pom.xml`</td></tr>
+        <tr><td>前端环境</td><td>Node.js、npm、Vue CLI</td><td>Node.js 具体版本需作者核实</td></tr>
+        <tr><td>数据库</td><td>MySQL、Redis、Druid</td><td>数据库版本和 Redis 版本需作者核实</td></tr>
+        <tr><td>浏览器</td><td>Chrome、Edge 或其他现代浏览器</td><td>具体版本需作者核实</td></tr>
+        <tr><td>支付环境</td><td>支付宝开放平台沙箱</td><td>沙箱应用、买家账号和回调公网地址需作者核实</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch6-2">6.2 测试方法</h2>
+    <p>系统测试采用黑盒测试、接口测试、兼容性测试和异常流程测试相结合的方法。黑盒测试从用户视角验证页面流程是否符合预期；接口测试验证后端接口的权限、参数校验和状态更新；兼容性测试验证主要浏览器中的页面展示和交互；异常流程测试重点覆盖重复下单、购买本人商品、未登录访问、支付金额不一致、重复回调、交易中商品下架等边界场景。</p>
+    <p>功能测试通过率可按式（6.1）计算，其中 <i>N<sub>p</sub></i> 表示通过的测试用例数量，<i>N<sub>t</sub></i> 表示测试用例总数。具体数值需在真实测试后填写。</p>
+    <div class="formula"><div class="math"><i>R</i> = <i>N<sub>p</sub></i> / <i>N<sub>t</sub></i> × 100%</div><div>（6.1）</div></div>
+
+    <h2 id="ch6-3">6.3 功能测试</h2>
+    <p>系统核心功能测试用例见表6.2。表中“实际结果”未使用虚构数据，需作者在本地运行系统后根据实际截图和日志补充。</p>
+    <table>
+      <caption>表6.2 核心功能测试用例表</caption>
+      <thead><tr><th>编号</th><th>测试模块</th><th>测试步骤</th><th>预期结果</th><th>实际结果</th></tr></thead>
+      <tbody>
+        <tr><td>TC-01</td><td>登录认证</td><td>输入有效账号和密码登录</td><td>返回 token，前端进入对应首页</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-02</td><td>权限控制</td><td>普通用户访问后台商品管理接口</td><td>接口拒绝访问或前端重定向</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-03</td><td>商品发布</td><td>普通用户提交商品标题、分类、价格和描述</td><td>商品保存为待审核、下架状态</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-04</td><td>商品审核</td><td>管理员审核通过待审核商品</td><td>商品变为审核通过、在售状态</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-05</td><td>商品搜索</td><td>在前台输入商品关键词查询</td><td>返回标题或描述匹配的在售商品</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-06</td><td>收藏</td><td>用户收藏同一商品两次</td><td>系统不产生重复收藏记录</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-07</td><td>在线咨询</td><td>买家联系卖家并发送消息</td><td>生成会话，消息保存并推送给双方</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-08</td><td>订单创建</td><td>买家对在售商品创建订单</td><td>订单为待支付，商品进入交易中</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-09</td><td>重复下单</td><td>另一用户对已锁定商品创建订单</td><td>系统提示已有进行中的订单</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-10</td><td>沙箱支付</td><td>待支付订单发起支付宝沙箱支付并完成支付</td><td>订单支付状态变为已支付，生成支付流水</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-11</td><td>订单取消</td><td>买家取消待支付订单</td><td>订单变为已取消，商品重新可售</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-12</td><td>确认完成</td><td>买家对交易中订单确认完成</td><td>订单变为已完成，商品变为已售</td><td>[需作者核实]</td></tr>
+        <tr><td>TC-13</td><td>数据统计</td><td>管理员打开统计看板</td><td>页面显示 KPI 和 ECharts 图表</td><td>[需作者核实]</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch6-4">6.4 性能与兼容性测试</h2>
+    <p>性能测试重点关注商品列表、订单列表、统计看板和支付回调接口。由于当前未执行真实压测，论文不填写虚构响应时间和并发吞吐量。建议作者在答辩前使用浏览器开发者工具、后端日志或接口测试工具记录关键接口响应时间，并补充表6.3。若采用压力测试工具，应说明并发用户数、持续时间、样本量、平均响应时间和错误率。</p>
+    <table>
+      <caption>表6.3 性能与兼容性测试记录表</caption>
+      <thead><tr><th>测试项</th><th>测试方法</th><th>评价指标</th><th>实际结果</th></tr></thead>
+      <tbody>
+        <tr><td>商品列表加载</td><td>分页查询前台公开商品列表</td><td>响应时间、分页正确性</td><td>[需作者核实]</td></tr>
+        <tr><td>订单列表加载</td><td>查询我的购买订单和出售订单</td><td>响应时间、状态显示正确性</td><td>[需作者核实]</td></tr>
+        <tr><td>支付回调处理</td><td>完成沙箱支付并观察回调日志</td><td>验签成功、订单状态更新、流水写入</td><td>[需作者核实]</td></tr>
+        <tr><td>WebSocket 消息</td><td>两个浏览器账号建立会话并发送消息</td><td>推送及时性、断线重连</td><td>[需作者核实]</td></tr>
+        <tr><td>浏览器兼容</td><td>Chrome、Edge 打开前后台页面</td><td>布局、表单、图表显示正常</td><td>[需作者核实]</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ch6-5">6.5 测试结果分析</h2>
+    <p>从代码结构和测试用例设计看，系统核心流程具有明确的可验证路径。商品发布需要经过审核才能展示，订单创建会锁定商品并防止重复下单，支付成功后会进行金额校验和幂等处理，在线咨询会校验会话参与者身份。这些规则能够降低常见业务异常风险。</p>
+    <p>由于本论文初稿根据当前代码库和需求文档生成，尚未包含作者本地完整运行截图、压测记录和浏览器兼容性截图。因此，本节中涉及实际测试结论的数值和截图均应由作者在完成系统部署后补充。若测试中发现接口异常、页面布局问题或支付回调失败，应在本节记录失败原因、修复过程和复测结果。</p>
+
+    <h2 id="ch6-6">6.6 本章小结</h2>
+    <p>本章给出了系统测试环境、测试方法、功能测试用例、性能与兼容性测试记录表以及结果分析要求。测试部分坚持不编造数据原则，所有未实际运行确认的结果均以 `[需作者核实]` 标注。</p>
+  </section>
+
+  <section id="ch7">
+    <h1>第七章 总结与展望</h1>
+    <h2 id="ch7-1">7.1 研究总结</h2>
+    <p>本论文围绕校园二手物品分享及交易系统展开研究与设计，结合当前项目代码库完成了需求分析、技术选型、总体架构、数据库设计、接口设计、核心模块实现说明和测试方案设计。系统采用 Spring Boot 与 Vue 前后端分离架构，后端通过 Spring Security、JWT 和 Redis 实现登录鉴权，通过 MyBatis 和 MySQL 完成业务数据持久化，通过支付宝沙箱完成模拟支付闭环；前端通过 Vue、Element UI、Vue Router、Vuex、Axios 和 ECharts 实现用户端和管理端页面。</p>
+    <p>系统已覆盖校园二手交易的主要流程，包括商品分类、商品发布、商品审核、商品浏览搜索、收藏、在线咨询、下单、沙箱支付、订单状态流转、支付流水和数据统计。设计中将商品状态、订单状态和支付状态作为业务一致性的关键控制点，有助于保持交易流程清晰可追踪。</p>
+
+    <h2 id="ch7-2">7.2 系统不足</h2>
+    <p>系统仍存在一些不足。第一，支付模块仅接入支付宝沙箱环境，不能直接用于真实生产交易；第二，系统未实现物流、售后、举报、信用评价和复杂纠纷处理；第三，推荐算法、商品质量评估和风控能力较弱；第四，当前测试章节仍需作者补充真实运行截图、性能数据和兼容性记录；第五，配置文件中的敏感信息管理需要进一步规范，正式提交和部署前应将密钥、数据库密码等迁移至环境变量或本地私有配置。</p>
+
+    <h2 id="ch7-3">7.3 后续展望</h2>
+    <p>后续可以从四个方面继续完善系统。第一，扩展移动端或小程序端，提升校园移动使用体验。第二，增加举报、评价、信用积分和违规处理机制，提高平台治理能力。第三，完善消息通知和订单超时关闭任务，使交易状态流转更自动化。第四，在真实测试数据基础上补充性能优化，如图片压缩、缓存策略、慢 SQL 优化和接口限流。系统基础权限管理和前后端分离工程组织也可继续参考 RuoYi-Vue 官方文档进行规范化完善<sup>[16]</sup>。通过这些改进，系统可从毕业设计演示平台进一步发展为更完整的校园二手交易服务。</p>
+  </section>
+
+  <section class="page-break note-list" id="notes">
+    <h1>注释</h1>
+    <p>[注1] 本论文中所有封面个人信息、指导教师信息、测试设备信息、测试截图、测试数据和学校最终模板页码均需作者结合实际材料核实。</p>
+    <p>[注2] 支付宝模块仅按当前项目代码和沙箱配置撰写。若用于正式环境，需重新完成商户资质、应用审核、密钥管理、回调地址备案和真实支付验收。</p>
+    <p>[注3] 当前项目未见 MyBatis-Plus 依赖，论文按 MyBatis 技术路线撰写。如作者另有分支使用 MyBatis-Plus，应补充核实材料。</p>
+  </section>
+
+  <section class="page-break references" id="references">
+    <h1>参考文献</h1>
+    <p>[1][需作者核实].校园二手物品分享及交易系统需求文档[Z].2026.</p>
+    <p>[2]Spring Team.Spring Boot Reference Documentation[EB/OL].<a href="https://docs.spring.io/spring-boot/reference/index.html">https://docs.spring.io/spring-boot/reference/index.html</a>,[需作者核实]/2026-05-06.</p>
+    <p>[3]Spring Team.Spring Security Reference[EB/OL].<a href="https://docs.spring.io/spring-security/reference/">https://docs.spring.io/spring-security/reference/</a>,[需作者核实]/2026-05-06.</p>
+    <p>[4]MyBatis.MyBatis-Spring Reference Documentation[EB/OL].<a href="https://mybatis.org/spring/">https://mybatis.org/spring/</a>,[需作者核实]/2026-05-06.</p>
+    <p>[5]Oracle.MySQL 8.0 Reference Manual[EB/OL].<a href="https://dev.mysql.com/doc/refman/8.0/en/">https://dev.mysql.com/doc/refman/8.0/en/</a>,2026-04-08/2026-05-06.</p>
+    <p>[6]Vue.js Team.Introduction - Vue.js 2 Guide[EB/OL].<a href="https://v2.vuejs.org/v2/guide/?redirect=true">https://v2.vuejs.org/v2/guide/?redirect=true</a>,[需作者核实]/2026-05-06.</p>
+    <p>[7]Vue Router Team.Getting Started - Vue Router 3[EB/OL].<a href="https://v3.router.vuejs.org/guide/">https://v3.router.vuejs.org/guide/</a>,[需作者核实]/2026-05-06.</p>
+    <p>[8]Vuex Team.What is Vuex?[EB/OL].<a href="https://v3.vuex.vuejs.org/">https://v3.vuex.vuejs.org/</a>,[需作者核实]/2026-05-06.</p>
+    <p>[9]Axios Team.Getting Started - Axios Docs[EB/OL].<a href="https://axios-http.com/docs/intro">https://axios-http.com/docs/intro</a>,[需作者核实]/2026-05-06.</p>
+    <p>[10]ElemeFE.element-ui - npm Package[EB/OL].<a href="https://www.npmjs.com/package/element-ui">https://www.npmjs.com/package/element-ui</a>,[需作者核实]/2026-05-06.</p>
+    <p>[11]Apache ECharts.Get Started - Handbook[EB/OL].<a href="https://echarts.apache.org/handbook/en/get-started/">https://echarts.apache.org/handbook/en/get-started/</a>,[需作者核实]/2026-05-06.</p>
+    <p>[12]Alibaba.Druid Wiki[EB/OL].<a href="https://github.com/alibaba/druid/wiki">https://github.com/alibaba/druid/wiki</a>,2024-04-06/2026-05-06.</p>
+    <p>[13]支付宝开放平台.支持中心[EB/OL].<a href="https://open.alipay.com/support/supportCenter.htm">https://open.alipay.com/support/supportCenter.htm</a>,[需作者核实]/2026-05-06.</p>
+    <p>[14]Jones M,Bradley J,Sakimura N.JSON Web Token (JWT):RFC 7519[S].Internet Engineering Task Force,2015.</p>
+    <p>[15]Fette I,Melnikov A.The WebSocket Protocol:RFC 6455[S].Internet Engineering Task Force,2011.</p>
+    <p>[16]若依.RuoYi-Vue 介绍[EB/OL].<a href="https://doc.ruoyi.vip/ruoyi-vue/">https://doc.ruoyi.vip/ruoyi-vue/</a>,[需作者核实]/2026-05-06.</p>
+  </section>
+
+  <section class="page-break" id="thanks">
+    <h1>致谢</h1>
+    <p>本论文和系统设计工作能够完成，离不开指导教师在选题、需求分析、系统设计和论文撰写方面给予的指导。教师在系统功能边界、技术路线选择和论文结构规范方面提出了重要建议，使论文能够更加聚焦工程实践和毕业设计要求。</p>
+    <p>同时，感谢同学在系统调试、页面体验反馈和测试用例设计过程中提供的帮助。感谢家人在学习和毕业设计期间给予的理解与支持。由于本人能力和时间有限，论文和系统仍有不足之处，后续将继续完善测试数据、运行截图、安全配置和功能细节。</p>
+    <p>上述致谢对象和具体姓名需作者根据实际情况补充或调整，[需作者核实]。</p>
+  </section>
+
+  <section class="page-break appendix" id="appendix">
+    <h1>附录</h1>
+    <h2>附录A 主要接口清单</h2>
+    <table>
+      <caption>表A.1 业务接口补充清单</caption>
+      <thead><tr><th>序号</th><th>接口</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>A-1</td><td>GET /ershou/goods/public/list</td><td>前台商品分页查询</td></tr>
+        <tr><td>A-2</td><td>GET /ershou/goods/public/{goodsId}</td><td>公开商品详情</td></tr>
+        <tr><td>A-3</td><td>POST /ershou/goods</td><td>普通用户发布商品</td></tr>
+        <tr><td>A-4</td><td>GET /ershou/goods/my/list</td><td>我的发布列表</td></tr>
+        <tr><td>A-5</td><td>PUT /ershou/goods/offline/{goodsId}</td><td>用户下架自己的商品</td></tr>
+        <tr><td>A-6</td><td>POST /ershou/order/create/{goodsId}</td><td>创建订单</td></tr>
+        <tr><td>A-7</td><td>PUT /ershou/order/cancel/{orderId}</td><td>取消订单</td></tr>
+        <tr><td>A-8</td><td>PUT /ershou/order/complete/{orderId}</td><td>确认交易完成</td></tr>
+        <tr><td>A-9</td><td>GET /ershou/pay/alipay/page/{orderId}</td><td>生成支付宝支付表单</td></tr>
+        <tr><td>A-10</td><td>POST /ershou/pay/alipay/notify</td><td>支付宝异步通知</td></tr>
+        <tr><td>A-11</td><td>POST /ershou/chat/session/{goodsId}</td><td>创建或获取商品咨询会话</td></tr>
+        <tr><td>A-12</td><td>WebSocket /ws/chat?token=...</td><td>在线咨询消息推送</td></tr>
+      </tbody>
+    </table>
+
+    <h2>附录B 图表与截图补充建议</h2>
+    <p>为满足毕业论文图表完整性，建议作者在系统真实运行后补充以下截图：前台首页商品列表截图、商品详情页截图、发布商品表单截图、后台商品审核列表截图、订单列表截图、支付宝沙箱支付页面截图、支付返回结果截图、在线咨询页面截图、后台数据统计看板截图、数据库核心业务表截图、接口测试截图。截图应清晰、不拉伸，并按章节编号插入正文相应位置。</p>
+  </section>
+
+  <section class="self-check" id="self-check">
+    <h1>格式自检</h1>
+    <table>
+      <caption>表S.1 论文格式自检表</caption>
+      <thead><tr><th>检查项</th><th>检查结果</th></tr></thead>
+      <tbody>
+        <tr><td>是否包含封面、摘要、英文摘要、目录、正文、参考文献、致谢、附录</td><td>已包含；封底另设空白页</td></tr>
+        <tr><td>标题层级是否完整</td><td>已按章、节、目组织，无编号跳跃</td></tr>
+        <tr><td>一级标题是否为小三号黑体</td><td>CSS 设置为 15pt 黑体居中</td></tr>
+        <tr><td>二级标题是否为四号黑体</td><td>CSS 设置为 14pt 黑体</td></tr>
+        <tr><td>三级标题是否为小四号黑体</td><td>CSS 设置为 12pt 黑体</td></tr>
+        <tr><td>正文是否为小四号宋体</td><td>CSS 设置为 12pt 宋体</td></tr>
+        <tr><td>正文行距是否为固定值 20 磅</td><td>CSS 设置 `line-height: 20pt`</td></tr>
+        <tr><td>图题、表题是否为五号黑体居中</td><td>CSS 设置为 10.5pt 黑体居中</td></tr>
+        <tr><td>图表中文字是否为小五号宋体</td><td>CSS 设置表格和图中说明为 9pt 宋体</td></tr>
+        <tr><td>页边距是否为上 2.7cm、下 2.4cm、左 2.6cm、右 2.4cm</td><td>`@page` 和 `.paper` 均按该边距设置</td></tr>
+        <tr><td>页码是否居中</td><td>打印样式使用 `@bottom-center`；浏览器支持程度需作者导出 PDF 后核实</td></tr>
+        <tr><td>图编号是否按章节连续</td><td>已使用图3.1、图3.2、图4.1、图4.2、图5.1</td></tr>
+        <tr><td>表编号是否按章节连续</td><td>已按章节编号，附录表另用 A 编号，自检表用 S 编号</td></tr>
+        <tr><td>公式编号是否按章节连续</td><td>已设置式（6.1）</td></tr>
+        <tr><td>参考文献是否按 GB/T 7714-2015 编排</td><td>已按顺序编号和文献类型标识编排；部分电子文献更新时间需作者核实</td></tr>
+        <tr><td>是否存在虚构文献、虚构数据或未核实内容</td><td>未编造测试数据；不确定内容均标注 `[需作者核实]`</td></tr>
+        <tr><td>是否存在目录与正文标题不一致</td><td>目录与正文标题一致；HTML 页码由脚本按屏幕位置估算，导出后需核实</td></tr>
+        <tr><td>是否存在图表无题名、无编号的问题</td><td>所有正文图表均有编号和题名</td></tr>
+        <tr><td>是否存在正文引用了图表但未插入图表的问题</td><td>已插入对应图表；系统真实截图需作者补充</td></tr>
+        <tr><td>是否存在格式不统一的问题</td><td>样式集中在 CSS 中统一控制</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="seal" id="back-cover">封底</section>
+</main>
+
+<script>
+  (function fillTocPages() {
+    function calculate() {
+      var paper = document.querySelector('.paper');
+      if (!paper) return;
+      var pageHeightPx = 1122.52;
+      var firstTop = paper.getBoundingClientRect().top + window.scrollY;
+      document.querySelectorAll('.toc-page[data-target]').forEach(function (item) {
+        var target = document.getElementById(item.getAttribute('data-target'));
+        if (!target) return;
+        var top = target.getBoundingClientRect().top + window.scrollY - firstTop;
+        var page = Math.max(1, Math.floor(top / pageHeightPx) + 1);
+        item.setAttribute('data-page', String(page));
+      });
+    }
+    window.addEventListener('load', calculate);
+    window.addEventListener('resize', calculate);
+    setTimeout(calculate, 200);
+  })();
+</script>
+</body>
+</html>

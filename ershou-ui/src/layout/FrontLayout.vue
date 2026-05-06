@@ -5,13 +5,14 @@
         <div class="brand" @click="$router.push('/front/home')">
           <span class="brand-mark">二</span>
           <div>
-            <div class="brand-title">校园二手</div>
+            <div class="brand-title">校园二手交易平台</div>
             <div class="brand-subtitle">Campus Market</div>
           </div>
         </div>
         <nav class="nav">
           <router-link to="/front/home">首页</router-link>
           <router-link v-if="token" to="/front/publish">发布闲置</router-link>
+          <router-link v-if="token" to="/front/my-goods">我的发布</router-link>
           <router-link v-if="token" to="/front/favorites">我的收藏</router-link>
           <router-link v-if="token" to="/front/orders">我的订单</router-link>
           <router-link v-if="token" to="/front/chat">我的消息</router-link>
@@ -30,6 +31,7 @@
 
 <script>
 import { getToken } from '@/utils/auth'
+import { isSuperAdmin } from '@/utils/roleAccess'
 
 export default {
   name: 'FrontLayout',
@@ -39,13 +41,13 @@ export default {
     },
     isAdmin() {
       const roles = this.$store.getters.roles || []
-      return roles.includes('admin')
+      return isSuperAdmin(roles)
     }
   },
   methods: {
     logout() {
       this.$store.dispatch('LogOut').then(() => {
-        this.$router.push('/front/home')
+        this.$router.push('/login')
       })
     }
   }

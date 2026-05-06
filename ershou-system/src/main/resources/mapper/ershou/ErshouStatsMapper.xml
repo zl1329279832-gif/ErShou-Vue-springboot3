@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.ershou.mapper.ErshouStatsMapper">
+<mapper namespace="com.ershou.ershou.mapper.ErshouStatsMapper">
 
-    <select id="selectDashboard" resultType="com.ruoyi.ershou.domain.vo.ErshouDashboardVo">
+    <select id="selectDashboard" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo">
         select
             (select count(*) from sys_user where del_flag = '0') as userTotal,
             (select count(*) from es_goods where del_flag = '0') as goodsTotal,
@@ -13,5 +13,62 @@
             (select count(*) from es_order where pay_status = '1') as orderPaySuccess,
             (select count(*) from es_category where del_flag = '0') as categoryTotal,
             (select count(*) from es_goods where del_flag = '0' and create_time >= date_sub(now(), interval #{recentDays} day)) as goodsRecentCount
+    </select>
+
+    <select id="selectGoodsStatus" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo$StatItem">
+        select '待审核' as name, count(*) as value, 'audit' as extra
+        from es_goods where del_flag = '0' and audit_status = '0'
+        union all
+        select '已上架' as name, count(*) as value, 'sale' as extra
+        from es_goods where del_flag = '0' and audit_status = '1' and sale_status = '1'
+        union all
+        select '已下架' as name, count(*) as value, 'offline' as extra
+        from es_goods where del_flag = '0' and sale_status = '0'
+        union all
+        select '已售出' as name, count(*) as value, 'sold' as extra
+        from es_goods where del_flag = '0' and sale_status = '3'
+    </select>
+
+    <select id="selectOrderStatus" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo$StatItem">
+        select
+            case order_status
+                when '0' then '待支付'
+                when '1' then '交易中'
+                when '2' then '已完成'
+                when '3' then '已取消'
+                when '4' then '已关闭'
+                else '未知'
+            end as name,
+            count(*) as value,
+            order_status as extra
+        from es_order
+        group by order_status
+        order by order_status
+    </select>
+
+    <select id="selectCategoryGoods" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo$StatItem">
+        select c.category_name as name, count(g.goods_id) as value, c.category_id as extra
+        from es_category c
+        left join es_goods g on g.category_id = c.category_id and g.del_flag = '0'
+        where c.del_flag = '0' and c.parent_id = 0
+        group by c.category_id, c.category_name
+        order by value desc, c.order_num asc
+        limit 8
+    </select>
+
+    <select id="selectRecentGoodsTrend" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo$StatItem">
+        select date_format(create_time, '%m-%d') as name, count(*) as value, date_format(create_time, '%Y-%m-%d') as extra
+        from es_goods
+        where del_flag = '0' and create_time >= date_sub(curdate(), interval (#{recentDays} - 1) day)
+        group by date_format(create_time, '%Y-%m-%d'), date_format(create_time, '%m-%d')
+        order by extra asc
+    </select>
+
+    <select id="selectRecentOrderTrend" resultType="com.ershou.ershou.domain.vo.ErshouDashboardVo$StatItem">
+        select date_format(create_time, '%m-%d') as name, count(*) as value, date_format(create_time, '%Y-%m-%d') as extra
+        from es_order
+        where create_time >= date_sub(curdate(), interval (#{recentDays} - 1) day)
+        group by date_format(create_time, '%Y-%m-%d'), date_format(create_time, '%m-%d')
+        order by extra asc
     </select>
 </mapper>

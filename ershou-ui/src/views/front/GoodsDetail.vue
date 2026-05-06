@@ -60,7 +60,8 @@
     <section v-if="goods" class="front-card desc-card">
       <div class="section-kicker">Description</div>
       <h2>商品描述</h2>
-      <div class="desc-content" v-html="goods.description || '卖家暂未填写商品描述。'"></div>
+      <div v-if="goods.description" class="desc-content rich-content" v-html="goods.description"></div>
+      <div v-else class="desc-empty">卖家暂未填写商品描述。</div>
     </section>
   </div>
 </template>
@@ -322,6 +323,36 @@ export default {
 .desc-content {
   color: #52656f;
   line-height: 1.9;
+}
+
+.desc-empty {
+  color: #8aa1a8;
+}
+
+.rich-content ::v-deep p {
+  margin: 0 0 12px;
+}
+
+.rich-content ::v-deep img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.rich-content ::v-deep table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rich-content ::v-deep th,
+.rich-content ::v-deep td {
+  padding: 8px 10px;
+  border: 1px solid #e5eeee;
+}
+
+.rich-content ::v-deep ul,
+.rich-content ::v-deep ol {
+  padding-left: 22px;
 }
 
 .mb18 {

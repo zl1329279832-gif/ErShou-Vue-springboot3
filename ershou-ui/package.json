@@ -1,5 +1,5 @@
 {
-  "name": "ruoyi",
+  "name": "ershou",
   "version": "3.9.2",
   "description": "若依管理系统",
   "author": "若依",
@@ -21,7 +21,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/y_project/RuoYi-Vue.git"
+    "url": "https://gitee.com/y_project/ershou-Vue.git"
   },
   "dependencies": {
     "@riophae/vue-treeselect": "0.4.0",

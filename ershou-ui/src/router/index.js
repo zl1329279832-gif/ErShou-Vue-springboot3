@@ -86,6 +86,12 @@ export const constantRoutes = [
         meta: { title: '发布商品' }
       },
       {
+        path: 'my-goods',
+        name: 'FrontMyGoods',
+        component: () => import('@/views/front/MyGoods'),
+        meta: { title: '我的发布' }
+      },
+      {
         path: 'favorites',
         name: 'FrontFavorites',
         component: () => import('@/views/front/Favorites'),

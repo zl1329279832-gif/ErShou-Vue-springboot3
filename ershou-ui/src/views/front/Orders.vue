@@ -26,8 +26,14 @@
         </el-table-column>
         <el-table-column label="操作" width="270">
           <template slot-scope="s">
-            <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" :loading="payId === s.row.orderId" @click="pay(s.row)">支付宝支付</el-button>
-            <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" @click="cancel(s.row)">取消订单</el-button>
+            <el-button
+              v-if="tab === 'buy' && s.row.orderStatus === '0'"
+              type="text"
+              :loading="payId === s.row.orderId"
+              :disabled="payId !== null && payId !== s.row.orderId"
+              @click="pay(s.row)"
+            >支付宝支付</el-button>
+            <el-button v-if="tab === 'buy' && s.row.orderStatus === '0'" type="text" :disabled="payId !== null" @click="cancel(s.row)">取消订单</el-button>
             <el-button v-if="tab === 'buy' && s.row.orderStatus === '1'" type="text" @click="complete(s.row)">确认收货</el-button>
           </template>
         </el-table-column>
@@ -80,12 +86,19 @@ export default {
         this.total = res.total || 0
       }).finally(() => { this.loading = false })
     },
-    pay(row) {
+    async pay(row) {
+      if (this.payId !== null) {
+        this.$message.warning('正在跳转支付宝支付，请勿重复点击')
+        return
+      }
       this.payId = row.orderId
-      getAlipayPage(row.orderId).then(res => {
+      const returnUrl = `${window.location.origin}/front/pay/return`
+      try {
+        const res = await getAlipayPage(row.orderId, returnUrl)
         const html = res.payForm
         if (!html) {
           this.$message.error('未获取到支付表单')
+          this.payId = null
           return
         }
         const div = document.createElement('div')
@@ -94,10 +107,14 @@ export default {
         const form = div.querySelector('form')
         if (form) {
           form.submit()
+          return
         } else {
           this.$message.error('支付表单无效')
+          this.payId = null
         }
-      }).finally(() => { this.payId = null })
+      } catch (e) {
+        this.payId = null
+      }
     },
     cancel(row) {
       this.$confirm('确定取消该订单？', '提示', { type: 'warning' }).then(() => {

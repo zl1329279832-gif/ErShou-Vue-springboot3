@@ -15,8 +15,16 @@
       <el-table-column label="买家" prop="buyerNickName" width="100" />
       <el-table-column label="卖家" prop="sellerNickName" width="100" />
       <el-table-column label="金额" width="90"><template slot-scope="s">￥{{ s.row.totalAmount }}</template></el-table-column>
-      <el-table-column label="订单状态" prop="orderStatus" width="90" />
-      <el-table-column label="支付状态" prop="payStatus" width="80" />
+      <el-table-column label="订单状态" width="100">
+        <template slot-scope="s">
+          <el-tag size="mini" :type="orderTagType(s.row.orderStatus)">{{ orderStatusLabel(s.row.orderStatus) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="支付状态" width="90">
+        <template slot-scope="s">
+          <el-tag size="mini" :type="payTagType(s.row.payStatus)">{{ payStatusLabel(s.row.payStatus) }}</el-tag>
+        </template>
+      </el-table-column>
     </el-table>
     <pagination v-show="total>0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="getList" />
   </div>
@@ -37,11 +45,29 @@ export default {
       query: { pageNum: 1, pageSize: 10 },
       statusOpts: [
         { v: '0', l: '待支付' }, { v: '1', l: '交易中' }, { v: '2', l: '已完成' }, { v: '3', l: '已取消' }, { v: '4', l: '已关闭' }
+      ],
+      payStatusOpts: [
+        { v: '0', l: '未支付' }, { v: '1', l: '已支付' }
       ]
     }
   },
   created() { this.getList() },
   methods: {
+    orderStatusLabel(status) {
+      const target = this.statusOpts.find(item => item.v === String(status))
+      return target ? target.l : status
+    },
+    orderTagType(status) {
+      const types = { '0': 'warning', '1': 'primary', '2': 'success', '3': 'info', '4': 'info' }
+      return types[String(status)] || 'info'
+    },
+    payStatusLabel(status) {
+      const target = this.payStatusOpts.find(item => item.v === String(status))
+      return target ? target.l : status
+    },
+    payTagType(status) {
+      return String(status) === '1' ? 'success' : 'info'
+    },
     getList() {
       this.loading = true
       listAdminOrders(this.query).then(res => {

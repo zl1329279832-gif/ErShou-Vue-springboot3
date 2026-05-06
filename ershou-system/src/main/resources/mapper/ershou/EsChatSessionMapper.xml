@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.ershou.mapper.EsChatSessionMapper">
+<mapper namespace="com.ershou.ershou.mapper.EsChatSessionMapper">
 
-    <resultMap type="com.ruoyi.ershou.domain.EsChatSession" id="EsChatSessionResult">
+    <resultMap type="com.ershou.ershou.domain.EsChatSession" id="EsChatSessionResult">
         <id property="sessionId" column="session_id"/>
         <result property="goodsId" column="goods_id"/>
         <result property="buyerId" column="buyer_id"/>
@@ -16,7 +16,7 @@
         <result property="updateTime" column="update_time"/>
         <result property="buyerNickName" column="buyer_nick_name"/>
         <result property="sellerNickName" column="seller_nick_name"/>
-        <association property="goods" javaType="com.ruoyi.ershou.domain.EsGoods">
+        <association property="goods" javaType="com.ershou.ershou.domain.EsGoods">
             <id property="goodsId" column="g_goods_id"/>
             <result property="title" column="g_title"/>
             <result property="images" column="g_images"/>

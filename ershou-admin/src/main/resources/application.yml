@@ -1,12 +1,12 @@
 # 项目相关配置
-ruoyi:
+ershou:
   # 名称
   name: Ershou
   # 版本
   version: 3.9.2
   # 版权年份
   copyrightYear: 2026
-  # 文件路径 示例（ Windows配置D:/ruoyi/uploadPath，Linux配置 /home/ruoyi/uploadPath）
+  # 文件路径 示例（ Windows配置D:/ershou/uploadPath，Linux配置 /home/ershou/uploadPath）
   profile: D:/Ershou/uploadPath
   # 获取ip地址开关
   addressEnabled: false
@@ -34,7 +34,7 @@ server:
 # 日志配置
 logging:
   level:
-    com.ruoyi: debug
+    com.ershou: debug
     org.springframework: warn
 
 # 用户配置
@@ -101,7 +101,7 @@ token:
 # MyBatis配置
 mybatis:
   # 搜索指定包别名
-  typeAliasesPackage: com.ruoyi.**.domain
+  typeAliasesPackage: com.ershou.**.domain
   # 配置mapper的扫描，找到所有的mapper.xml映射文件
   mapperLocations: classpath*:mapper/**/*Mapper.xml
   # 加载全局的配置文件
@@ -125,7 +125,7 @@ springdoc:
     - group: 'default'
       display-name: '测试模块'
       paths-to-match: '/**'
-      packages-to-scan: com.ruoyi.web.controller.tool,com.ruoyi.web.controller.ershou
+      packages-to-scan: com.ershou.web.controller.tool,com.ershou.web.controller.ershou
 
 # 支付宝沙箱（密钥请使用环境变量或本地 application-local.yml，勿提交真实私钥）
 alipay:
@@ -135,9 +135,12 @@ alipay:
   privateKey: "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCKwG/lpz6M4HtUzBLtZ+GFny+Q6sgs2swt2eEk5ji3XQhFshfmx6J3OM47elgAxwi+kf35gvVxBSMaN/UI2cMpCUYi+IrUQBxkTD4Rk8RS4np5LjhlO2ogDTzkeWDga4CIcKDOr02Zw6kQKMuENSmCE0vvn22bTVtH2LLHyoNvaoTaMEShlMrWbCM2j+RKQ0OL8sWZfAxION59W3HFke5YrtTixy1fQaw9qpOwtH5IR5iBTPTP8Y6uAg0MX2rsuT/Pjy2mHbV5rGPnv+KqxREJzO80K565kiIgbcoFpq/CMiVVs+pbNydaMW2MqdNbJWC5s7LkjUAWRbnjLpFCELHdAgMBAAECggEAYWoSJa5x3/6LGFHeyAcy8tl8T8ZGnBdRWq+pvnpUP4h1klkjJsfqbMHZKTEQMBuNLB7brR4grCTrLDE1O+2Hc3wrXcoZzkLkrBZLTZPtNjQDwKiOt6QrMi2ZHt+JAIb5StGoVPQHC3mvbMT3fe7FIanimm3YSjzZZWviuRqZhNK/o8IpLiFi4LYq8j04J4Quc2TX0ywyKDQAizEzdaKyjxMxjp1tsVXLcE43HzvsGni1x8FHKNB2pYLRkuh6nN9WGK0fIbhsqQ+E9ygO8k7T5cKnES2QgpBaDt7ZZYC+B4aFAxpiSRbITPeAe9xO7NHybNDlZi/wdbypSnu2cAI/gQKBgQC+Qe1AB0oChsLRQsPK4lVL106wLqi8JrzhbE2sibHcygerdurf/E3KKuQN4QS97S295Nr+XsVBBZG0mtJ5mgg+sngIZkCNfOYJTxn4fwvGNcHlV1pbYrkoTRkLDZ8TDowj1QMzCsX9MLIkm8PL1EMeKqsV8UqqmKgoWbvFwmpfaQKBgQC6slWvTCPrZU9M4Dvwm7zLk4HQsY1KiuUBi1ugTAU7w+ZLwDaAFyefL2iWVracERkvVWPWNIICttRoypqZS/WlC1uDngy/HP/IbrENhVt5lTmi0pObbJBPRFwFmr8yXZXHaG+F9JbmzCNob3sfcd7FKIfVPQc3B+b4mtimtmpkVQKBgQCMjSmW1ouvSBzd+MOpuwCmUX3ZG+8daES7B4ZuQx65bCq0Wdpz8/EHvB3TvvsA0BmtokbCCgMQ4OteD84TdV5H6xJPqjJgE/fgwqX99OUe3ZHLOngO8OS2SBaLGtn8ew++XNvLNldDj1jbQJMpnjqjK4ROZn3xf2siu//CvbhVmQKBgAZw4p3inZagbyTy036QkOnhE+h0R7CbrBzqhuW32bJfJtHUNs0if15xj0UohrJJsLm+U2xvcVDQp/FZlA3X3gispKKc0EnDoVtz3i3ePPKr4Eoqw6boDu59KEOVPCVrryArDTXs40vhHROcTP4fupTIui70JQyT/Db1eKX/wxnlAoGBAJqf2wz/DibEiBrDeBFeAZwFomdNI3cmuMzXMoVXXV2bnxP2ePrHAuMwrvWnYglTnBPaR2SvZ+v/fubJ6S6C4K6CnGBpNSXgU7lfk9lJ7A0hNtrHJrdkbQ1I5qTamf3hn/FJDvRt8NpWhNgq+nIazfJpfffxq27vThVrLUEccLwc"
   publicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn3AsqBQi1mYhw29JUatTZ5AHixeyxXRrJtm3imbCS8DiBkbZAUZftpZsB5xw6bnkzUsxIwzjzSxaGIvkz0Mph0C6n8o0RkZSxggZA0EhQr6U2N1TBya/eI04dT4EbBi11H3yOJvGQ8JNPsfUdOs5wcuMhmPOhSHIkCP61JGcvY0LW/4XIQ1ZEeBfhthtv8+/0U0X5afrouUprT9/kMBS3LuQ9Zn/poVDnu14CtaAgdehZOjMlpLn04xOsikoX1Q8+dQh6UqVCa7116rSmCURkSduAknreACNA9hJFaKbF8+wdAYNp0EJYqrI2XwNDiNZL3i7TV6a4rqxdEZorw6eHwIDAQAB"
   signType: RSA2
+  encryptKey: Uu1ZpEBNEtw6Ce9uUTV1oQ==
+  encryptType: AES
   charset: UTF-8
   format: json
-  notifyUrl: http://127.0.0.1:28080/ershou/pay/alipay/notify
+  notifyUrl: https://f316-154-44-21-229.ngrok-free.app/ershou/pay/alipay/notify
+  # 同步返回是浏览器跳转页面，指向前端地址；异步通知 notifyUrl 才需要指向后端公网地址
   returnUrl: http://127.0.0.1:5173/front/pay/return
 
 # 防盗链配置
@@ -145,7 +148,7 @@ referer:
   # 防盗链开关
   enabled: false
   # 允许的域名列表
-  allowed-domains: localhost,127.0.0.1,ruoyi.vip,www.ruoyi.vip
+  allowed-domains: localhost,127.0.0.1,ershou.vip,www.ershou.vip
 
 # 防止XSS攻击
 xss:

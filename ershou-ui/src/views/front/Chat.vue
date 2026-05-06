@@ -116,13 +116,18 @@ export default {
     }
   },
   methods: {
-    loadSessions() {
+    loadSessions(options = {}) {
       this.sessionLoading = true
       listChatSessions().then(res => {
         this.sessions = res.data || []
         const querySessionId = this.$route.query.sessionId
-        const target = this.sessions.find(item => String(item.sessionId) === String(querySessionId)) || this.sessions[0]
+        const activeSessionId = options.preserveActive && this.activeSession ? this.activeSession.sessionId : querySessionId
+        const target = this.sessions.find(item => String(item.sessionId) === String(activeSessionId)) || this.sessions[0]
         if (target) {
+          if (options.preserveActive && this.activeSession && String(this.activeSession.sessionId) === String(target.sessionId)) {
+            this.activeSession = target
+            return
+          }
           this.selectSession(target)
         }
       }).finally(() => { this.sessionLoading = false })
@@ -130,7 +135,9 @@ export default {
     selectSession(session) {
       this.activeSession = session
       this.loadMessages()
-      this.$router.replace({ path: '/front/chat', query: { sessionId: session.sessionId } })
+      if (String(this.$route.query.sessionId) !== String(session.sessionId)) {
+        this.$router.replace({ path: '/front/chat', query: { sessionId: session.sessionId } })
+      }
     },
     loadMessages() {
       if (!this.activeSession) return
@@ -146,11 +153,18 @@ export default {
         onOpen: () => { this.socketConnected = true },
         onClose: () => { this.socketConnected = false },
         onError: () => { this.socketConnected = false },
+        onReconnectOpen: () => { this.refreshAfterReconnect() },
         onMessage: payload => this.handleSocketMessage(payload)
       })
     },
+    refreshAfterReconnect() {
+      this.loadSessions({ preserveActive: true })
+      if (this.activeSession) {
+        this.loadMessages()
+      }
+    },
     handleSocketMessage(payload) {
-      if (!payload || payload.type === 'connected') return
+      if (!payload || payload.type === 'connected' || payload.type === 'pong') return
       if (payload.type === 'error') {
         this.$message.error(payload.msg || '消息发送失败')
         this.sending = false

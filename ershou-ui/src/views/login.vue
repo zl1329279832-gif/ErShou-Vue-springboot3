@@ -95,6 +95,7 @@ import { getCodeImg } from "@/api/login"
 import Cookies from "js-cookie"
 import { encrypt, decrypt } from '@/utils/jsencrypt'
 import defaultSettings from '@/settings'
+import { normalizeRoleRedirect } from '@/utils/roleAccess'
 
 export default {
   name: "Login",
@@ -178,8 +179,7 @@ export default {
           }).then((accessRoutes) => {
             this.$router.addRoutes(accessRoutes)
             const roles = this.$store.getters.roles || []
-            const isAdmin = roles.includes('admin')
-            const path = this.redirect || (isAdmin ? '/' : '/front/home')
+            const path = normalizeRoleRedirect(this.redirect, roles)
             this.loading = false
             this.$router.push({ path }).catch(() => {})
           }).catch(() => {

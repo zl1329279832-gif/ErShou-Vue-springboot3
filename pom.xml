@@ -12,7 +12,7 @@
     <description>二手物品交易系统</description>
     
     <properties>
-        <ruoyi.version>3.9.2</ruoyi.version>
+        <ershou.version>3.9.2</ershou.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>17</java.version>
@@ -138,35 +138,35 @@
             <dependency>
                 <groupId>com.ershou</groupId>
                 <artifactId>ershou-quartz</artifactId>
-                <version>${ruoyi.version}</version>
+                <version>${ershou.version}</version>
             </dependency>
 
             <!-- 代码生成-->
             <dependency>
                 <groupId>com.ershou</groupId>
                 <artifactId>ershou-generator</artifactId>
-                <version>${ruoyi.version}</version>
+                <version>${ershou.version}</version>
             </dependency>
 
             <!-- 核心模块-->
             <dependency>
                 <groupId>com.ershou</groupId>
                 <artifactId>ershou-framework</artifactId>
-                <version>${ruoyi.version}</version>
+                <version>${ershou.version}</version>
             </dependency>
 
             <!-- 系统模块-->
             <dependency>
                 <groupId>com.ershou</groupId>
                 <artifactId>ershou-system</artifactId>
-                <version>${ruoyi.version}</version>
+                <version>${ershou.version}</version>
             </dependency>
 
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.ershou</groupId>
                 <artifactId>ershou-common</artifactId>
-                <version>${ruoyi.version}</version>
+                <version>${ershou.version}</version>
             </dependency>
 
         </dependencies>
